@@ -1,13 +1,13 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.2.0
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.0
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
 
-MOVING FROM 0.1
+MOVING FROM 0.1 OR 0.2
 
 Use Save copy in the old launcher, then Back up & exit. Keep the original
-folder unchanged. Extract 0.2 into a NEW folder. Before opening the new
+folder unchanged. Extract 0.3 into a NEW folder. Before opening the new
 program, copy the verified backup into its empty Books folder with the
 exact name Alder.sqlite3. Do not overwrite any existing database.
 Sign in with the old credentials and compare balances and attachments.
@@ -34,9 +34,23 @@ FIRST USE
    You can use the same login when you move the folder to another PC.
    The app does not look for or copy existing records from the host PC.
 
+NEW IN THIS VERSION
+
+- Overview > CRA Tax Update checks the public Canada.ca T4127 guide.
+  Online checks are optional. The bundled data works offline. Verify
+  each update before approving it. No employee details are sent.
+- Employees > open the employee > Pay & tax > Set up deductions.
+  Use regular CAD wages outside Quebec only, from January 2026 to
+  June 2027. Verify the amounts in the payroll preview independently.
+- Cheques > Test alignment. Print on plain paper first. Use Letter
+  portrait, 100% scale, single-sided with headers and footers off.
+  Use compatible preprinted, pre-numbered stock. No signatures,
+  bank cancellation, electronic payments or filing are provided.
+  A void retires a sheet without reversing the payment in the ledger.
+
 WHAT TO TRY
 
-- Open Alder-Bookkeeping-Guide-0.2.0.html in a browser for a worked
+- Open Alder-Bookkeeping-Guide-0.3.0.html in a browser for a worked
   payroll example, searchable offline handbook and upgrade notes.
 - Choose Employees for profiles and timesheets. Payroll contains pay
   runs, pay stubs, deductions and remittances. Employee access is

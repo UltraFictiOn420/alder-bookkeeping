@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 17 December 2026 from Alder Bookkeeping 0.2.0. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
+Windows x64 local evaluation edition, prepared 17 December 2026 from Alder Bookkeeping 0.3.0. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
 
 ## Runtime
 
@@ -9,6 +9,12 @@ Double-click the executable at the top of the extracted folder. It uses the Wind
 The desktop window controls the server using anonymous process pipes. An exclusive OS file lock prevents two instances of this copy. If the launcher exits unexpectedly, end of input also requests orderly shutdown. On startup and shutdown active sessions are cleared and the database is verified. On closing, the server stops accepting work, completes the current request and verifies a new backup before replacing the day's automatic copy. Save copy also offers a separate destination using the Windows file picker. Never disconnect the drive during these operations. A power loss or removal during a write cannot be made risk-free.
 
 The local files remain readable outside the app by people with access to the drive. Use the supplied evaluation build with fictional information. Data file paths are derived from the portable folder, not from the current directory or the user's home directory. Browser exports, saved passwords, OS traces, page history and print jobs can remain on a PC. The display locale in this edition is scoped to the tab.
+
+## Canadian deductions and cheque printing
+
+See PAYROLL.md for supported pay dates, formulas, sources and limitations. The program works offline. The optional CRA check uses Launcher/RateReader.exe, built from RateReader.cs using Rebuild.cmd, to retrieve public T4127 guides over Windows HTTPS. Online checking defaults to off. No cloud account, subscription, online activation, API key or proprietary tax provider is required.
+
+Use a current browser with CSS Letter printing support. Test alignment on plain paper, at actual size without headers and footers. The cheque panel fills fields on existing stock. It does not produce a magnetic bank line or a signature. A print request cannot verify physical output. Browser or printer history can contain sensitive data.
 
 ## Source and verification
 

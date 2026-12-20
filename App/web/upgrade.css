@@ -28,3 +28,42 @@ dl.pairgrid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 20
 .highlight:focus{box-shadow:0 0 0 4px #c8efd5;outline:2px solid #247b64}.found[aria-selected="true"]{background:#e7f5ed}
 @media(max-width:650px){.directory td:nth-child(n+3):nth-child(-n+5),.directory th:nth-child(n+3):nth-child(-n+5),.directory td:last-child,.directory th:last-child{display:none}.directory td,.directory th{padding:10px 6px;white-space:normal}.directory .who{gap:6px}.directory .who .btn{white-space:normal;text-align:left}.directory td:nth-child(2){overflow-wrap:anywhere;max-width:90px}}
 
+
+/* Rate review, pay inputs and Letter stock */
+.taxbar,.stockTools,.calcmode,.rateReview{background:#f3f8f4;border:1px solid #cddfd4;border-radius:14px;padding:15px 18px;margin:0 0 18px}
+.taxbar,.stockTools,.calcmode,.taxbar .who{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.taxbar .who{justify-content:flex-start;gap:12px}
+.taxbar .initials{background:#d9eee2;color:#125944;padding:9px;border-radius:12px;display:flex}
+.taxbar small,.stockTools small{display:block;margin-top:3px;color:#50655d}
+.stockTools label{min-width:210px}.stockTools select{max-width:100%}
+.calcmode{margin:0}.calcmode p{flex:1 1 235px;margin:0;font-size:13px}
+.rateReview{margin:14px 0}.rateReview .scroll{margin-bottom:15px}.calcslip{margin:12px 0}
+[data-action=payRun] [hidden]{display:none!important}
+input.stockTick{width:17px;height:17px;cursor:pointer;accent-color:#166348}
+.stockConfirm .btn{margin:8px 8px 14px 0}
+#stockSheets{overflow:auto;background:#dde5e2;padding:12px;margin-top:12px}
+.stockPage{width:8.5in;height:10.99in;background:white;color:#000;margin:auto;font:10pt/1.32 Arial,sans-serif;letter-spacing:normal;overflow:hidden}
+.stockPanel{height:3.663in;position:relative;overflow:hidden;width:100%;text-align:left}
+.stockPanel [data-box]{position:absolute;white-space:nowrap;height:7mm;line-height:7mm;display:block;overflow:hidden;font-weight:600}
+.stockPanel [data-box=date]{letter-spacing:2.55mm;font-family:'Courier New',monospace}
+.stockPanel [data-box=amount]{text-align:right;font-family:'Courier New',monospace}
+.stockPanel [data-box=memo]{text-overflow:ellipsis;font-weight:400}
+.stockPanel [data-box=words]{border-bottom:.2mm solid black}
+.stockStub{padding:11mm 14mm 0;overflow-wrap:anywhere;color:#111}
+.stockStub>div{display:flex;justify-content:space-between;gap:4mm;border-bottom:.2mm solid #aaa;padding:2mm 0}
+.stockStub p,.stockStub small{margin:2mm 0;display:block;color:#222;line-height:1.35;font-size:9pt}
+.stockStub strong{font-size:12pt}.stockStub b:last-child{white-space:nowrap}
+.stockVoid{position:absolute;top:36mm;left:55mm;transform:rotate(-15deg);font:bold 33pt Arial;color:#666;opacity:.72;border:1.5mm solid currentColor;padding:2mm;white-space:nowrap}
+.stockTest .stockPanel{outline:.2mm dashed #666;outline-offset:-.5mm}
+.stockTest [data-box]{outline:.2mm dashed #999}
+.stockTest .stockPanel:after{content:"50 mm";display:block;position:absolute;width:50mm;border-bottom:.35mm solid #000;text-align:center;left:145mm;top:73mm;font-size:9pt}
+@media print{
+ @page disbursement{size:Letter portrait;margin:0}
+ html:has(#stockSheets),body:has(#stockSheets),body:has(#stockSheets) #dialog[open],#stockSheets,.stockPage{page:disbursement}
+ html:has(#stockSheets),body:has(#stockSheets),body:has(#stockSheets) #dialog[open],#stockSheets{margin:0!important;padding:0!important;background:white!important;border:none!important;overflow:visible!important;display:block!important;position:static!important;width:8.5in!important;max-width:none!important;height:auto!important;max-height:none!important}
+ body:has(#stockSheets)>:not(#dialog),#dialog:has(#stockSheets)>:not(#stockSheets){display:none!important}
+ .stockPage{break-inside:avoid;break-after:page;margin:0}
+ .stockPage:last-child{break-after:auto}
+ .taxbar,.stockTools,.stockTick{display:none!important}
+}
+

@@ -68,12 +68,14 @@ def snapshot(c,p):
     audit=rows(c.db,"""SELECT a.id,a.stamp,a.action,a.detail,u.name FROM audit a JOIN users u ON u.id=a.actor
                          WHERE a.book=? ORDER BY a.id DESC""",c.id)
     ca_reference=json.loads(Path(__file__).with_name("ca_reference.json").read_text(encoding="utf8")) if country=="CA" else None
+    from . import rates,cheques
     from .plans import state as plan_state
     from .staff import expose, PRIVATE
     events,staff_data=expose(c,events,people,report,p["start"],p["end"])
     if not staff_data["staffAccess"]:
         audit=[item for item in audit if item["action"] not in PRIVATE]
-    return {**report,**staff_data,"plans":list(plan_state(events).values()),"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
+    checks=cheques.visible(c,events,report,p["start"],p["end"])
+    return {**report,**staff_data,"cheques":checks,"rates":rates.info(events) if country=="CA" else None,"plans":list(plan_state(events).values()),"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
             "members":people,"audit":audit,"balances":trial(c),"matches":rows(c.db,"SELECT * FROM matches WHERE book=?",c.id),
             "lessons":lessons(c,events) if c.info["practice"] else [],
             "employee":DEDUCTIONS[country],"employer":EMPLOYER[country],"treatments":NO_TAX[country],"taxTypes":TAX_TYPES[country]}

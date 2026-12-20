@@ -38,7 +38,9 @@ def check(old,new):
             now=api("state",book=book,**when)
             for key in ("lines","balances","lessons"):
                 assert state[key]==now[key],key
-            assert not now["staff"]
+            assert now["staff"]==state.get("staff",[])
+            assert now["timeRows"]==state.get("timeRows",[])
+            assert now["rates"]["editions"] and now["cheques"]["register"]==[]
             assert api("download",id=eid,book=book)["bytes"]=="JVBERi0xLjQgdGVzdA=="
             api("employee",book=book,code="NEW-1",first="Test",last="Worker",hire="2026-01-01",status="Active",basis="Hourly",
                 rate="20",cycle="Biweekly",category="Full-time",method="Cheque",region="AB")

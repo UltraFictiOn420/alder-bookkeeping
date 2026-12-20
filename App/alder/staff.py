@@ -1,16 +1,17 @@
 """Company-private employee records, time approval, leave banks and pay runs.
-Calculates contractual earnings only. Statutory and benefit inputs come from an approved register.
+Optional T4127 regular Canadian payroll with a verified-manual entry path.
 """
 from datetime import date
 from decimal import Decimal
 import re
 from .core import (choice, number, require, day, field, money, rounded, REGIONS, rows, find, Problem,
                    decimal_text)
+from . import canada
 from .operations import DEDUCTIONS, EMPLOYER, payroll_parts
 
-PRIVATE={"Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
+PRIVATE={"Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
          "Pay detail","Pay cancellation","Personnel file","Employee memo"}
-ACTIONS={"employee","staffGrant","hours","timeDecision","withdrawTime","leave","staffNote","payRun","cancelRun"}
+ACTIONS={"taxSetup","employee","staffGrant","hours","timeDecision","withdrawTime","leave","staffNote","payRun","cancelRun"}
 CYCLE={"Weekly":52,"Biweekly":26,"Twice monthly":24,"Monthly":12}
 WORK=("regular","overtime","vacation","sick")
 ACCRUAL=("vacationCredit","sickCredit")
@@ -177,12 +178,12 @@ def scaled(value,units):
     return rounded(Decimal(value)*units/100)
 
 
-def earnings(person,entries,row,country):
+def earnings(person,entries,row,country,periods=None):
     hours={k:sum(t[k] for t in entries) for k in WORK}
     if hours["overtime"]:
         require(person["otRate"]>0,"Add a reviewed overtime rate to this employee's profile.")
     hourly=person["basis"]=="Hourly"
-    base=scaled(person["rate"],hours["regular"]) if hourly else rounded(Decimal(person["rate"])/CYCLE[person["cycle"]])
+    base=scaled(person["rate"],hours["regular"]) if hourly else rounded(Decimal(person["rate"])/(periods or CYCLE[person["cycle"]]))
     wages=dict(base=base,otPay=scaled(person["otRate"],hours["overtime"]),
                leavePay=scaled(person["rate"],hours["vacation"]+hours["sick"]) if hourly else 0,
                otherPay=money(row.get("otherPay") or "0",zero=True),
@@ -228,7 +229,15 @@ def prepare_run(c,p):
                 require(end<e["data"]["start"] or start>e["data"]["end"],"This pay period overlaps an existing payment for "+person["code"]+".")
         period=[t for t in times.values() if t["staff"]==ident and start<=t["day"]<=end and t["status"]!="Rejected"]
         require(all(t["status"]=="Approved" for t in period),"Review pending time first for "+person["code"]+".")
-        d=earnings(person,period,row,c.info["country"])
+        auto=choice(row.get("calc","manual"),["manual","cra"])=="cra"
+        config=canada.configuration(events,ident,when) if auto else None
+        if auto:
+            require(number(row.get("setupVersion"))==config["id"],"A tax setup changed. Reopen payroll.")
+        d=earnings(person,period,row,c.info["country"],config["data"]["periods"] if auto else None)
+        if auto:
+            canada.calculate(c,events,person,when,row,d,config,cancelled)
+        else:
+            require(not canada.amount(row,"benefit"),"Taxable non-cash benefits entered here require automatic payroll.")
         d.update(staff=ident,version=person["revision"],code=person["code"],name=person["first"]+" "+person["last"],
                  department=person["department"],method=person["method"],region=person["region"],
                  start=start,end=end,cycle=person["cycle"],basis=person["basis"],rate=person["rate"],otRate=person["otRate"],
@@ -261,6 +270,8 @@ def post_run(c,p):
 def cancel_run(c,p):
     c.allow("Owner","Reviewer")
     e=c.get(p.get("id"),"Payroll")
+    from .cheques import require_voided
+    require_voided(c,e["journal"])
     when=day(p.get("day"))
     require(when>=e["day"] and e["data"].get("count") and not e["data"].get("voidOf"),
             "Only an original employee run can be reversed on or after the pay date.")
@@ -288,6 +299,8 @@ def cancel_run(c,p):
 def dispatch(c,p):
     check(c)
     a=p["action"]
+    if a=="taxSetup":
+        return {"event":canada.setup(c,p)}
     if a=="payRun":
         return post_run(c,p)
     if a=="cancelRun":
@@ -342,5 +355,20 @@ def expose(c,events,people,report,start,end):
     })
     from .detail import staff_schedules
     staff_schedules(report,events,directory_now,start,end)
+    if c.info["country"]=="CA":
+        rows_out=[]
+        for e in events:
+            if e["kind"] not in ("Pay detail","Pay cancellation") or not start<=e["day"]<=end:
+                continue
+            sign=1 if e["kind"]=="Pay detail" else -1
+            d=e["data"] if sign==1 else byid[e["data"]["detail"]]["data"]
+            x=d.get("cra")
+            if not x:
+                continue
+            rows_out.append([e["day"],d["code"],d["region"],str(x["edition"]),x["fingerprint"][:12],sign*d["gross"],
+                *[sign*d["employee"][k] for k in ("Federal","Provincial","CPP","CPP2","EI")],sign*d["employer"]["EI"],sign*d["net"],e["journal"]])
+        report["reports"]["Canadian deductions"]=dict(columns="Date|Employee|Region|Edition|Table ID|Gross|Federal|Provincial|CPP|CPP2|EI|Employer EI|Net|Journal".split("|"),
+            rows=rows_out,note="Individual automatic calculations and reversals only. Federal includes extra tax. All amounts in CAD.")
+        report["moneyColumns"]=sorted(set(report["moneyColumns"])|{"Federal","Provincial","CPP","CPP2","EI","Employer EI"})
     return events,{"staffAccess":True,"staff":list(directory_now.values()),"timeRows":list(hours.values()),"cancelled":list(cancelled)}
 

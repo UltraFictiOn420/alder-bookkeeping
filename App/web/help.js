@@ -21,6 +21,10 @@ Double entry|Every posting has equal debits and credits. Review both the account
 Equity|The residual interest after liabilities are subtracted from assets.|opening
 Expense|A cost recognized for the period. A payment may instead buy an asset or clear an existing bill.|expense
 Fiscal year|The company reporting year, determined by its first month. Payroll year-to-date uses calendar dates.|range
+CPP2|Second additional Canada Pension Plan contribution on eligible earnings above the first earnings ceiling up to a second limit. Alder tracks this separately from CPP.|taxSetup
+TD1|Personal tax credits return. The received date goes on the profile. Canadian deductions use the actual federal and regional claim amounts in Pay & tax.|taxSetup
+T4127|The Canada Revenue Agency payroll formulas publication for software developers. Each version covers specific pay dates.|cra
+Cheque stock|Preprinted paper from a compatible supplier. The account details, magnetic bank line and serial numbers must already be on it.|chequeLayout
 Gross pay|Base earnings plus overtime, paid leave where applicable, other earnings and signed adjustments, before deductions.|payRun
 Journal|A dated entry showing which accounts changed and by how much. J numbers open the entry.|journal
 Liability|An obligation owed to others, such as supplier balances or outstanding payroll deductions.|borrow
@@ -67,9 +71,9 @@ function currentGuide(el){
  if(a==='order')a=el.elements.kind?.value==='Purchase order'?'po':'order'
  if(a==='issue')a={Invoice:'issue',Bill:'bill',Expense:'expense'}[el.elements.kind?.value]
  if(a==='contact'&&el.elements.kind?.value==='Supplier')a='supplier'
- return guides.find(g=>g.id===({withdrawTime:'timeDecision',skipPlan:'postPlan',stopPlan:'postPlan',changeContact:'editContact',cancelOrder:'order',staffGrant:'access',complete:'task',setup:'password',login:'password'}[a]||a))
+ return guides.find(g=>g.id===({issueCheques:'cheques',chequeState:'stockHistory',installRates:'cra',ratePreference:'cra',rateImport:'importRates',withdrawTime:'timeDecision',skipPlan:'postPlan',stopPlan:'postPlan',changeContact:'editContact',cancelOrder:'order',staffGrant:'access',complete:'task',setup:'password',login:'password'}[a]||a))
 }
-const fieldKey=x=>x.type==='file'?(x.id==='csvFile'?'csvFile':'file'):x.hasAttribute('data-match')?'row':x.name||x.getAttribute('aria-label')?.toLowerCase()
+const fieldKey=x=>x.type==='file'&&x.name!=='rateFile'?(x.id==='csvFile'?'csvFile':'file'):x.hasAttribute('data-match')?'row':x.name||x.getAttribute('aria-label')?.toLowerCase()
 export function explainForm(){
  const form=$('#dialog form:not([hidden])')||$('main form[data-action=reconcile]')
  if(!form)return false

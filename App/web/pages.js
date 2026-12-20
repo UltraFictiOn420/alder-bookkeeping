@@ -4,6 +4,7 @@ import {helpPage} from './help.js'
 import {planList} from './plans.js'
 import {orderList,current} from './commerce.js'
 import {staffPage} from './staff.js'
+import {chequePage} from './cheques.js'
 import {overview,activity,pending,period,subt} from './overview.js'
 const add=(a,t,v='')=>can()?btn(a,t,'Plus','primary',v):''
 const goReport=t=>btn('report',t,'FileBarChart','outline',t)
@@ -78,7 +79,7 @@ function banking(){
  const rows=evt('Bank row').filter(x=>x.data.bank===k&&!matched.has(x.id))
  const last=evt('Reconciliation').filter(x=>x.data.bank===k).at(-1)
  const opening=last?.data.ending||0
- return heading('Banking','Reconcile signed statement movements to posted ledger lines.',goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
+ return heading('Banking','Reconcile signed statement movements to posted ledger lines.',btn('go','Cheques','Printer','outline','Cheques')+goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
  toolbar(`<select id="bank" aria-label="Bank account">${opts(list,k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
  panel('Statement matching',`<form data-action="reconcile" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
@@ -161,14 +162,14 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.2.0',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.3.0',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
  panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
  panel('My sign-in',toolbar(btn('password','Change passphrase','KeyRound','outline')+(u.protected?badge('Authenticator enabled','green'):btn('mfa','Add authenticator','ShieldCheck','outline'))+btn('logout','Sign out','LogOut','outline')))+
  panel('Regional display',toolbar(`<select id="locale" aria-label="Dates and numbers">${opts([['en-CA','English · Canada'],['fr-CA','Français · Canada'],['en-US','English · United States']],S.locale)}</select>`,'Dates and figures only. Navigation is in English.'))
 }
 export function page(){
- return ({Overview:overview,Sales:()=>trades(true),Purchases:()=>trades(false),Banking:banking,Contacts:contacts,Accounting:accounting,Reports:reports,
+ return ({Overview:overview,Sales:()=>trades(true),Purchases:()=>trades(false),Banking:banking,Cheques:chequePage,Contacts:contacts,Accounting:accounting,Reports:reports,
  'Tax centre':tax,Employees:staffPage,Payroll:staffPage,Operations:operations,Review:review,Documents:documents,Practice:practice,Settings:settings,Help:helpPage})[S.page]()
 }
 

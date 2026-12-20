@@ -1,4 +1,5 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
+import {taxRow,calcChoice,toggleRow,receipt,taxFile} from './cra.js'
 
 const name=p=>p.first+' '+p.last
 const who=id=>S.data.staff.find(p=>p.id==id)
@@ -50,13 +51,13 @@ export function staffPage(){
  }else if(tab==='Leave balances')body=panel('Available hours',leaveGrid(people),rpt('Leave balances'))
  else if(tab==='Personnel files')body=panel('Restricted files',filesGrid(evt('Personnel file').reverse()),add('personnelFile','Attach file'))
  else if(tab==='Pay runs'){
-  body=`<div class="row">${['Employee earnings','Employee year to date','Payroll register','Payroll components'].map(rpt).join('')}</div>`+
+  body=`<div class="row">${['Employee earnings','Employee year to date','Payroll register','Payroll components',...(S.data.reports['Canadian deductions']?['Canadian deductions']:[])].map(rpt).join('')}${btn('go','Cheques','Printer','outline','Cheques')}</div>`+
   (pending.length?note(pending.length+' time record(s) waiting for review. Approve or reject them before including those dates in a run.'):'')+
   panel('Payroll history',table(['Pay date','Reference','Employees','#Gross','#Deductions','#Employer','#Net','Journal'],runs.map(e=>{
    const d=e.data
    return [fmt(e.day),btn('batch',e.ref,'','link',e.id),d.voidOf?'Reversal':d.count||'Group only',...[d.gross,d.withheld,d.extra,d.net].map(x=>cash(x)),lineLink(e.journal)]
   }),'No runs posted. Check pay terms, review time, then choose Run payroll.'),action('op','Group journal','payroll'))+
-  note('Alder calculates contractual earnings. Supply independently verified deductions, employer contributions and any proration. Posting records net pay against the selected account and does not transfer money.')
+  note('Use Pay & tax in the employee file to set up eligible Canadian deductions. Use a verified manual register for other pay. Posting records net pay without moving money.')
  }else if(tab==='Pay stubs')body=panel('Individual pay statements',payGrid(evt('Pay detail').reverse()),rpt('Employee earnings'))
  else body=panel('Remittances',table(['Date','Reference','#Amount','Journal'],evt('Remittance').reverse().map(e=>[fmt(e.day),h(e.ref),cash(e.data.amount),lineLink(e.journal)]),'No remittances recorded.'),action('op','Record remittance','remit'))
  return top+controls+start+(!people.length&&!payroll?'':body)
@@ -73,6 +74,7 @@ function profile(id,tab='Profile'){
  if(tab==='Profile')body='<h3>Personal & contact</h3>'+pairs([['Legal name',[p.first,p.middle,p.last].filter(Boolean).join(' ')],['Preferred name',p.preferred],['Pronouns',p.pronouns],['Birth date',fmt(p.birth)],['Email',p.email||'—'],['Phone',p.phone||'—'],['Mobile',p.mobile],['Address',[p.unit,p.street,p.city,p.homeRegion,p.postal,p.homeCountry].filter(Boolean).join(', ')],['Emergency contact',p.emergencyName||'—'],['Relationship',p.relationship],['Emergency number',p.emergencyPhone]])+
  '<h3>Employment</h3>'+pairs([['Status',p.status],['Category',p.category],['Hired',fmt(p.hire)],['Last day',p.end&&fmt(p.end)],['Position',p.job||'—'],['Manager',p.manager],['Department',p.department],['Work location',p.location],['Employment region',p.region],['Local jurisdiction',p.locality],['Cost centre',p.costCentre],['Next review',p.reviewDate&&fmt(p.reviewDate)],['Notes',p.notes]])
  if(tab==='Pay & tax')body='<h3>Compensation</h3>'+pairs([[p.basis==='Salary'?'Annual salary':'Hourly rate',cash(p.rate)],['Overtime per hour',cash(p.otRate)],['Pay schedule',p.cycle],['Standard weekly hours',minor(p.standard)],['Payment method',p.method],['Bank ending',p.bankLast?'•••• '+p.bankLast:''],['Benefits plan',p.benefitPlan],['Provider reference',p.provider],['Tax classification',p.classification],['Filing status',p.filingStatus],['Tax locality',p.taxLocality],[ca?'SIN ending':'SSN ending',p.govLast?'••• '+p.govLast:'—'],[ca?'TD1 received':'W-4 received',fmt(p.federalForm)],[ca?'Regional form received':'State form received',fmt(p.regionalForm)]])+leaveGrid([p])
+ if(tab==='Pay & tax')body+=taxFile(id)
  if(tab==='Time & leave')body=leaveGrid([p])+timeGrid(S.data.timeRows.filter(t=>t.staff==id))+table(['Date','Leave bank','#Adjustment','Reason'],mine('Leave change',id).map(e=>[fmt(e.day),h(e.data.bank),minor(e.data.hours),h(e.data.note)]),'No manual leave adjustments.')
  if(tab==='Pay stubs')body=payGrid(mine('Pay detail',id))
  if(tab==='Files & notes')body=`<div class="row">${action('personnelFile','Attach file',id)+action('staffNote','Add note',id)}</div>`+filesGrid(mine('Personnel file',id))+table(['Date','Subject','Notes'],mine('Employee memo',id).map(e=>[fmt(e.day),h(e.data.topic),h(e.data.note)]),'No notes recorded.')
@@ -112,10 +114,10 @@ function payRun(id){
  const members=list.map(p=>`<section class="payrow" data-person="${p.id}">
  <label class="check"><input type="checkbox" ${id?'checked':''}><b>${h(name(p))} · ${h(p.code)}</b> ${h(p.cycle)} · ${cash(p.rate)} / ${p.basis==='Salary'?'year':'hour'}</label>
  <p class="caption" data-earned></p><fieldset class="fields" ${id?'':'hidden disabled'}>
- ${amt('Bonus or other earnings','otherPay','',true)+amt('Signed adjustment','adjustment','',true)+input('note','Explanation for extra pay or adjustment','','text','data-opt maxlength="180"')+input('tag','Cost centre',p.costCentre,'text','data-opt maxlength="60"')}
+ ${taxRow(p)}${amt('Bonus or other earnings','otherPay','',true)+amt('Signed adjustment','adjustment','',true)+input('note','Explanation for extra pay or adjustment','','text','data-opt maxlength="180"')+input('tag','Cost centre',p.costCentre,'text','data-opt maxlength="60"')}
  ${amt('Vacation accrued in hours','vacationCredit',minor(p.vacationCredit),true)+amt('Sick time accrued in hours','sickCredit',minor(p.sickCredit),true)}
  ${side('employee')+side('employer')}</fieldset></section>`).join('')
- form('payRun','Run payroll',input('ref','Unique run reference','','text','maxlength="45" placeholder="PAY-001"')+select('bank','Pay from',bankList())+input('start','Period from',dayAgo(13),'date')+input('end','Period through',iso(),'date')+input('day','Pay date',iso(),'date')+full(note('Select up to 40 employees. Only approved time is paid. Salary covers a full pay cycle including paid leave. Add a signed adjustment for a partial period. Blank amounts count as zero.'))+full(members)+full('<label class="check"><input type="checkbox" name="verified" required value="yes">I checked earnings, employee deductions and employer contributions against the approved payroll register.</label>')+full(note('No statutory withholding, filing, transfers or bank submissions are automated.')),'Review payroll',true)
+ form('payRun','Run payroll',input('ref','Unique run reference','','text','maxlength="45" placeholder="PAY-001"')+select('bank','Pay from',bankList())+input('start','Period from',dayAgo(13),'date')+input('end','Period through',iso(),'date')+input('day','Pay date',iso(),'date')+full(note('Select up to 40 employees. Only approved time is paid. Salary covers a full pay cycle including paid leave. Add a signed adjustment for a partial period. Blank amounts count as zero.'))+full(members)+full('<label class="check"><input type="checkbox" name="verified" required value="yes">I checked earnings and inputs. I will verify deductions, contributions and net pay in the preview before posting.</label>')+full(note('Review each employee’s components and the journal. File, remit and pay separately.')),'Review payroll',true)
  refreshPay()
 }
 export function refreshPay(){
@@ -125,6 +127,7 @@ export function refreshPay(){
  for(const row of all('.payrow',el)){
   const p=who(row.dataset.person),field=$('fieldset',row)
   field.disabled=field.hidden=!$('input[type=checkbox]',row).checked
+  toggleRow(row,p,el.elements.day.value)
   const time=S.data.timeRows.filter(t=>t.staff===p.id&&t.day>=from&&t.day<=to)
   const approved=time.filter(t=>t.status==='Approved')
   const hours=k=>totals(approved,t=>t[k])
@@ -135,8 +138,8 @@ export function refreshPay(){
 export function staffValues(el,p){
  const group=(row,k)=>Object.fromEntries(S.data[k].map(x=>[x,row[k+'_'+x]]))
  p.staff=all('.payrow',el).filter(row=>!$('fieldset',row).disabled).map(row=>{
-  const person=who(row.dataset.person),fields=Object.fromEntries(all('fieldset input',row).map(x=>[x.name,x.value.trim()]))
-  return {id:person.id,version:person.revision,employee:group(fields,'employee'),employer:group(fields,'employer'),...Object.fromEntries(Object.entries(fields).filter(([k])=>!k.includes('_')))}
+  const person=who(row.dataset.person),fields=Object.fromEntries(all('fieldset input',row).filter(x=>!x.disabled).map(x=>[x.name,x.value.trim()]))
+  return {...calcChoice(row),id:person.id,version:person.revision,employee:group(fields,'employee'),employer:group(fields,'employer'),...Object.fromEntries(Object.entries(fields).filter(([k])=>!k.includes('_')))}
  })
  for(const k of Object.keys(p))if(!['start','end','day','ref','bank','verified','staff'].includes(k))delete p[k]
  if(!p.staff.length)throw Error('Select at least one employee for this run.')
@@ -147,7 +150,7 @@ export function payPreview(details,summary){
 }
 function parts(d){
  const list=(key,label)=>Object.entries(d[key]).filter(([,n])=>Number(n)).map(([k,n])=>[label,h(k),cash(n)])
- return table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')
+ return table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')+receipt(d)
 }
 function stub(id){
  const e=eventBy(id),d=e.data,run=eventBy(d.batch)
@@ -162,13 +165,13 @@ function stub(id){
  ${d.note?note(d.note):''}${parts(d)}
  ${table(['Totals','#Gross','#Deductions','#Employer','#Net'],[['This statement',...['gross','withheld','extra','net'].map(k=>cash(d[k]))],['YTD through pay date',...['gross','withheld','extra','net'].map(k=>cash(totals(ytd,x=>x.data[k])))]])}
  <p>Leave accrued in hours · Vacation ${minor(d.vacationCredit)} · Sick ${minor(d.sickCredit)}</p><small>Employee runs only. Employer contributions are separate from take-home pay. Evaluation statement.</small></div>
- <footer>${lineLink(e.journal)}${action('profile','Employee file',d.staff)}${action('batch','Pay run',d.batch)}${btn('print','Print / PDF','Printer','primary')}</footer>`,true)
+ <footer>${lineLink(e.journal)}${action('profile','Employee file',d.staff)}${action('batch','Pay run',d.batch)}${['Cheque','Check'].includes(d.method)?action('go','Cheques','Cheques'):''}${btn('print','Print / PDF','Printer','primary')}</footer>`,true)
 }
 function batch(id){
  const e=eventBy(id),d=e.data,list=evt('Pay detail').filter(x=>x.data.batch==id)
  const last=!S.data.events.some(x=>x.id>e.id&&['Payroll','Remittance'].includes(x.kind))
  modal('Payroll · '+e.ref,pairs([['Paid',fmt(e.day)],['Period',d.start?fmt(d.start)+' – '+fmt(d.end):'Group journal'],['Gross',cash(d.gross)],['Employee deductions',cash(d.withheld)],['Employer',cash(d.extra)],['Net',cash(d.net)]])+parts(d)+(d.voidOf?action('batch','Original pay run',d.voidOf):list.length?payGrid(list):'')+
- `<footer>${lineLink(e.journal)}${senior()&&last&&list.length?action('cancelRun','Reverse this run',id):''}${action('print','Print / PDF')}</footer>`,true)
+ `<footer>${lineLink(e.journal)}${list.some(x=>['Cheque','Check'].includes(x.data.method))?action('go','Cheques','Cheques'):''}${senior()&&last&&list.length?action('cancelRun','Reverse this run',id):''}${action('print','Print / PDF')}</footer>`,true)
 }
 export function staffAction(a,v){
  if(!['employee','profile','personTab','payRun','stub','batch','timeDecision','withdrawTime','hours','leave','staffNote','personnelFile','staffGrant','cancelRun'].includes(a))return false

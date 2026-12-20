@@ -16,6 +16,7 @@ from .identity import current,login,security
 from .service import list_books,dispatch
 from .workflow import snapshot,download
 from .banking import preview
+from . import rates
 
 ROOT=Path(__file__).resolve().parents[1]/"web"
 TYPES={"html":"text/html","css":"text/css","js":"text/javascript","svg":"image/svg+xml"}
@@ -32,7 +33,7 @@ def api(db,p,token,cookies,port):
         new_token=login(db,p,action=="setup")
         cookies.append(("Set-Cookie",f"alder{port}={new_token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800"))
         return {"ok":True}
-    read=action in ("session","state","preview","download","combine","workbook")
+    read=action in rates.READ or action in ("session","state","preview","download","combine","workbook")
     with transaction(db,not read):
         user=current(db,token)
         if action=="session":
@@ -52,6 +53,8 @@ def api(db,p,token,cookies,port):
             return security(db,uid,p)
         if read:
             c=Book(db,uid,p.get("book"))
+            if action in rates.READ:
+                return rates.stage(c,p)
             if action=="workbook":
                 from .workbook import export
                 return export(c,p)

@@ -5,6 +5,8 @@ import {page,reportData} from './pages.js'
 import {commerceAction,itemTable,updateTotal,statementView} from './commerce.js'
 import {openForm,issue,journalLine,component,values,updateDifference} from './forms.js'
 
+import {craAction,craInput,rateDone,automaticCheck,importTable} from './cra.js'
+import {chequeAction,chequeInput,chequeDone} from './cheques.js'
 import {staffAction,payPreview,refreshPay} from './staff.js'
 import {explainForm,showGuide,jumpTarget,revealField} from './help.js'
 import {clearFind,openFind,searchRecords,recordView,sourceData,findKeys,reportRow} from './find.js'
@@ -35,14 +37,14 @@ function report(name,k=''){
 async function reload(id=S.id){
  const session=await api('session')
  if(!session.user){
-  sessionStorage.clear();S.data=null;S.id=null;S.session=session;S.page='Overview';close();render();return
+  sessionStorage.clear();S.data=null;S.id=null;S.session=session;S.page='Overview';close();render();automaticCheck();return
  }
  const saved=Number(sessionStorage.getItem('alder-book-'+session.user.id))
  const selected=session.books.find(b=>b.id===(id||saved))||session.books[0]
  const change=selected?.id!==S.id
  if(change){
   resetFilters()
-  S.page='Overview';S.assistant=false;S.lesson=1;S.bank=null;S.report='Income statement'
+  S.page='Overview';S.assistant=false;S.lesson=1;S.bank=null;S.chequeBank=null;S.report='Income statement'
   pickRange('six')
  }
  const data=selected?await api('state',{book:selected.id,start:S.start,end:S.end}):null
@@ -54,6 +56,7 @@ async function reload(id=S.id){
  S.locale=sessionStorage.getItem('alder-locale')||(S.data?.book.country==='US'?'en-US':'en-CA')
  close()
  render()
+ automaticCheck()
  if(change)window.scrollTo(0,0)
 }
 function entriesTable(lines){
@@ -92,7 +95,7 @@ function documentView(id){
  ${d.currency!==b.currency?`<p>Functional value ${cash(d.carrying)} ${b.currency} at ${h(d.rate)} · ${h(d.quote)}</p>`:''}
  <div class="spread">${lineLink(e.journal)}<strong>Outstanding &nbsp; ${cur(open)}</strong></div>
  ${related.length?table(['Date','Type','Journal','#Amount'],related.map(x=>[date(x.day,true),h(x.kind),lineLink(x.journal),cur(x.data.original)])):''}</div>
- <footer>${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&open>0n&&!related.length?btn('credit','Full credit','','outline',id):''}
+ <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&open>0n&&!related.length?btn('credit','Full credit','','outline',id):''}
  ${can()&&open>0n&&S.data.documents.some(x=>x.id==id)?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
 }
 function exportCSV(){
@@ -118,6 +121,7 @@ function views(items){
  return JSON.parse(sessionStorage.getItem(key)||'[]')
 }
 async function action(a,v,el){
+ if(chequeAction(a,v)||await craAction(a,v))return
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
  switch(a){
  case 'close':close();break
@@ -189,7 +193,10 @@ async function commit(p,notify=true){
  if(p.action==='account')S.tab='Chart of accounts'
  if(p.action==='import')S.bank=p.bank
  if(p.action==='reset')S.lesson=1
+ if(['issueCheques','chequeState'].includes(p.action)){S.page='Cheques';S.tab='Register';S.query=''}
  await reload(result.book||S.id)
+ if(p.action==='taxSetup')staffAction('personTab',p.id+'|Pay & tax')
+ rateDone(p.action);chequeDone(p,result)
  if(['employee','staffNote','leave','personnelFile'].includes(p.action))staffAction('personTab',(p.id||result.event)+'|'+({staffNote:'Files & notes',personnelFile:'Files & notes',leave:'Time & leave'}[p.action]||'Profile'))
  if(p.action==='payRun')staffAction('batch',result.event)
  if(p.action==='order')commerceAction('orderView',result.event)
@@ -199,6 +206,8 @@ async function commit(p,notify=true){
 }
 async function submit(el){
  const a=el.dataset.action,fields=await values(el)
+ if(a==='rateImport')return importTable(el)
+ craInput(el,fields);chequeInput(el,fields)
  if(['login','setup'].includes(a)){
   if(a==='setup'&&fields.password!==fields.repeat)throw new Error('Passphrases do not match.')
   await api(a,fields);await reload();return
@@ -263,6 +272,7 @@ document.addEventListener('change',e=>run(async()=>{
  }
  if(t.id==='report')report(v)
  if(t.id==='ledgerFilter'){S.account=v;render()}
+ if(t.id==='chequeBank'){S.chequeBank=v;render()}
  if(t.id==='bank'){S.bank=v;render()}
  if(t.id==='locale'){S.locale=v;sessionStorage.setItem('alder-locale',v);render()}
  if(t.id==='csvFile'&&t.files[0]){

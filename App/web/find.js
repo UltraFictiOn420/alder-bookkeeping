@@ -65,6 +65,8 @@ function build(){
   }
   put('Help',g.title,g.group+' · '+g.steps[0],'guide',g.id,[g.keywords,...g.steps,g.example,g.check].join(' '),-2)
  }
+ if(D.rates&&can())for(const t of D.rates.editions)put('Actions','T4127 edition '+t.edition,t.day+' to '+t.until,'seeRate',String(t.edition),'CRA payroll tax tables CPP EI Canada '+t.hash,7)
+ for(const x of D.cheques?.register||[])put('Records','Cheque #'+x.serial+' · '+x.payee,x.day+' · '+cash(x.amount)+' · '+x.state,'stockDetail',x.id,[x.ref,x.memo,x.kind,x.bank,x.reason,'check',minor(x.amount)].join(' '),13)
  for(const plan of D.plans)put('Records',plan.name,plan.kind+' · '+plan.frequency+' · '+(plan.next||'Closed'),'planView',plan.id,'repeat draft recurring schedule',10)
  for(const b of S.session.books)put('Settings',b.name,b.id===S.id?'Current business · Settings':'Switch business · '+b.currency,b.id===S.id?'go':'choose',b.id===S.id?'Settings':b.id,b.id===S.id?words(D.book):b.region)
  for(const m of D.members)put('Settings',m.name,m.role+' · Company access','go','Settings','role login member account')

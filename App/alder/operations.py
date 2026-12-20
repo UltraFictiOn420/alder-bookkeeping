@@ -2,9 +2,9 @@
 from decimal import Decimal
 from .core import field, money, number, day, rounded, require
 
-DEDUCTIONS = {"CA":["CPP","QPP","EI","QPIP","Federal","Provincial","Benefits","Other"],
+DEDUCTIONS = {"CA":["CPP","CPP2","QPP","EI","QPIP","Federal","Provincial","Benefits","Other"],
               "US":["Federal","Social Security","Medicare","Additional Medicare","State","Local","Benefits","Other"]}
-EMPLOYER = {"CA":["CPP","QPP","EI","QPIP","Other"],"US":["Social Security","Medicare","FUTA","SUTA","Other"]}
+EMPLOYER = {"CA":["CPP","CPP2","QPP","EI","QPIP","Other"],"US":["Social Security","Medicare","FUTA","SUTA","Other"]}
 
 
 def month_index(when):

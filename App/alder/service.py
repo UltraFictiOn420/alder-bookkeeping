@@ -19,6 +19,8 @@ def foundation(c, p):
     if a=="journal":
         return {"journal":c.manual(p)}
     if a=="reverse":
+        from .cheques import require_voided
+        require_voided(c,number(p.get("id")))
         return {"journal":c.reverse(p)}
     if a=="account":
         code = field(p,"code",12)
@@ -50,7 +52,7 @@ def dispatch(db, uid, p):
     require(re.fullmatch(r"[a-zA-Z0-9_-]{12,80}",key), "Supply a unique request identifier.")
     book = 0 if action in ("create","practice") else number(p.get("book"))
     c = Book(db,uid,book) if book else None
-    from . import staff,commerce,plans
+    from . import staff,commerce,plans,rates,cheques
     if c:
         c.write()
         if action in staff.ACTIONS or action in ("personnelFile","payroll","remit"):
@@ -71,6 +73,10 @@ def dispatch(db, uid, p):
         if not p.get("_server_preview"):
             result.pop("details",None)
             result.pop("summary",None)
+    elif action in cheques.ACTIONS:
+        result=cheques.dispatch(c,p)
+    elif action in rates.ACTIONS:
+        result=rates.dispatch(c,p)
     elif action in plans.ACTIONS:
         result=plans.dispatch(c,p)
     elif action in commerce.ACTIONS:

@@ -1,5 +1,13 @@
 # Change history
 
+## 0.3.0 · 17 December 2026
+
+- Added the Cheques workspace, per-bank alignment, plain-paper tests, payroll and vendor advice, batch reservations, print requests, status, void and replacement history. Printing uses existing disbursements.
+- Added CRA Tax Update with bundled T4127 editions 122 through 124, optional online checks, local import and export, reviewed installation and version history. See PAYROLL.md for coverage.
+- Added employee Canadian payroll elections, opening balances, regular pay calculations, a printable breakdown and the Canadian deductions report. Manual and external-register options remain available.
+- Added context help, search destinations, worked examples and upgrade tests. No database schema conversion. Back up and extract separately.
+- Evaluation build for fictional data. Live Canada.ca retrieval and physical cheque stock were not verified in the test environment.
+
 ## 0.2.0 · 17 December 2026
 
 Built from the 15 December 2026 portable release. Schema 1 remains unchanged. Use a separate verified backup in a freshly extracted folder. Keep the previous application and original database. Older versions do not understand the added records.

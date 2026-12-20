@@ -1,5 +1,6 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
+import {taxPanel} from './cra.js'
 export function auth(setup){
  return `<main id="main" class="welcome"><div class="welcome-brand">${brand()}<div><p class="overline">BOOKKEEPING, TOGETHER</p><h1>See where every<br>number leads.</h1><p>From your first journal entry to the month-end review. Keep client books and practice work separate.</p></div><div class="vista"></div><small>Open source &nbsp; / &nbsp; Canada + United States</small></div>
  <div class="auth"><div><div class="mobile-logo">${brand()}</div><span class="eyebrow">ALDER BOOKS &nbsp; / &nbsp; PORTABLE EDITION</span>
@@ -13,12 +14,12 @@ export function auth(setup){
  <div class="fine">${icon('LockKeyhole',16)}<div>Local evaluation build. Use fictional records. ${setup?'Keep your passphrase somewhere safe. There is no email recovery.':'Books and attachments stay in your portable folder.'}</div></div></div></div></main>`
 }
 export const navigation=[
- ['Overview','LayoutDashboard'],['Sales','CircleDollarSign'],['Purchases','ReceiptText'],['Banking','Landmark'],['Contacts','UsersRound'],['Employees','BriefcaseBusiness'],['Payroll','HandCoins'],
+ ['Overview','LayoutDashboard'],['Sales','CircleDollarSign'],['Purchases','ReceiptText'],['Banking','Landmark'],['Cheques','Printer'],['Contacts','UsersRound'],['Employees','BriefcaseBusiness'],['Payroll','HandCoins'],
  ['Accounting','NotebookPen'],['Reports','ChartNoAxesCombined'],['Tax centre','Calculator'],['Operations','Boxes'],
  ['Review','ListChecks'],['Documents','Files'],['Practice','GraduationCap']]
 export function shell(content){
  const b=S.data?.book
- const nav=(x,i)=>`${i===7?'<div class="navlabel">LEDGER</div>':i===11?'<div class="navlabel">WORKSPACE</div>':''}${btn('go',x[0],x[1],S.page===x[0]?'nav active':'nav',x[0],S.page===x[0]?'aria-current="page"':'')}`
+ const nav=(x,i)=>`${i===8?'<div class="navlabel">LEDGER</div>':i===12?'<div class="navlabel">WORKSPACE</div>':''}${btn('go',x[0],x[1],S.page===x[0]?'nav active':'nav',x[0],S.page===x[0]?'aria-current="page"':'')}`
  return `<div class="layout"><aside>${brand()}${b?`<button class="book-switch" title="${h(b.name)}" data-act="switch"><span class="org">${h(b.name[0].toUpperCase())}</span><span><b>${h(b.name)}</b><small>${b.practice?'Practice':'Client books'} · ${b.currency}</small></span>${icon('ChevronsUpDown',16)}</button><nav>${navigation.map(nav).join('')}</nav>`:''}
  <div class="navend">${b?[['Help','CircleHelp'],['Settings','Settings']].map(nav).join(''):''}${userMenu()}</div></aside>
  <button class="shade" data-act="menu" aria-label="Close menu"></button>
@@ -85,7 +86,7 @@ export function overview(){
  const metrics=[['Cash balance',v.cash,'Wallet','Cash movement','As of '+date(S.end),''],['Receivables',v.ar,'ArrowDownLeft','Receivables aging',overdue.length+' overdue','blue'],
  ['Payables',v.ap,'ArrowUpRight','Payables aging',bills.length+' unpaid bills','gold'],['Net income',v.profit,'TrendingUp','Income statement','Selected period','lilac']]
  const periodLines=S.data.lines.filter(l=>l.day>=S.start&&l.day<=S.end)
- return heading('Overview',subt(),period())+
+ return heading('Overview',subt(),period())+taxPanel()+
  (plans.length?'<div class="spread">'+badge(plans.length+' scheduled entries ready for review','gold')+btn('section','Review schedules','CalendarDays','link','Accounting/Drafts & recurring')+'</div>':'')+
  (!S.data.lines.length?note('Your ledger is empty. Add an opening journal or create a contact to start invoicing.'):'')+
  `<div class="metrics">${metrics.map(([n,v,ic,r,t,cl])=>`<button class="metric" data-act="report" data-val="${r}"><div><span class="tile ${cl}">${icon(ic,18)}</span>${n}${icon('ArrowUpRight',15)}</div><strong>${cash(v)}</strong><small>${h(t)}</small></button>`).join('')}</div>
