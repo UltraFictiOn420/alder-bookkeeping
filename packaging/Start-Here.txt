@@ -1,8 +1,19 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.1.0
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.2.0
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
+
+MOVING FROM 0.1
+
+Use Save copy in the old launcher, then Back up & exit. Keep the original
+folder unchanged. Extract 0.2 into a NEW folder. Before opening the new
+program, copy the verified backup into its empty Books folder with the
+exact name Alder.sqlite3. Do not overwrite any existing database.
+Sign in with the old credentials and compare balances and attachments.
+See Backups/Recovery.txt. Older group payroll has no employee detail
+to import. Add profiles separately. A fresh practice company includes
+fictional staff and time records.
 
 FIRST USE
 
@@ -22,6 +33,19 @@ FIRST USE
    company to explore sample records, or New business for an empty ledger.
    You can use the same login when you move the folder to another PC.
    The app does not look for or copy existing records from the host PC.
+
+WHAT TO TRY
+
+- Open Alder-Bookkeeping-Guide-0.2.0.html in a browser for a worked
+  payroll example, searchable offline handbook and upgrade notes.
+- Choose Employees for profiles and timesheets. Payroll contains pay
+  runs, pay stubs, deductions and remittances. Employee access is
+  separate from ordinary bookkeeping access.
+- Press Ctrl+K to find a record, form, report, setting or help topic.
+  Press F1 in a form for field help without losing the draft.
+- Explore Sales and Purchases for quotes, orders and itemized documents.
+  Open Accounting for drafts and scheduled entries. Open Reports to
+  export an Excel workbook, including any permitted payroll schedules.
 
 BEFORE UNPLUGGING
 
@@ -75,6 +99,6 @@ TROUBLESHOOTING
 - To transfer a test ledger from the previous local version, follow
   Backups\Recovery.txt. Never merge folders containing different ledgers.
 
-Alder Books Portable | 15 December 2026
+Alder Books Portable | 17 December 2026
 Application source, notices, developer notes and tests are under App.
 

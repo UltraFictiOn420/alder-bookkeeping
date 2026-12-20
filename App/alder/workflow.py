@@ -31,16 +31,26 @@ def workflow(c,p):
         ext = name.rsplit(".",1)[1].lower()
         require(len(blob)<=4194304 and blob.startswith({"png":b"\x89PNG\r\n\x1a\n","jpg":b"\xff\xd8\xff","jpeg":b"\xff\xd8\xff","pdf":b"%PDF-"}[ext]),
                 "The extension and file signature must agree. Maximum size is 4 MiB.")
-        j = number(p.get("journal"))
-        find(c.db,"SELECT id FROM journals WHERE book=? AND id=? AND sealed=1",c.id,j)
-        version = 1+sum(e["journal"]==j and e["data"]["name"]==name for e in c.events("File"))
-        eid = c.event("File",today,dict(name=name,category=field(p,"category",70),size=len(blob),sha256=digest(blob),version=version),journal=j)
+        if action=="personnelFile":
+            from .staff import check
+            check(c)
+            parent=c.get(p.get("id"),"Employee")["id"]
+            j,kind=None,"Personnel file"
+        else:
+            parent,kind=None,"File"
+            j=number(p.get("journal"))
+            find(c.db,"SELECT id FROM journals WHERE book=? AND id=? AND sealed=1",c.id,j)
+        version=1+sum(e["journal"]==j and e["parent"]==parent and e["data"]["name"]==name for e in c.events(kind))
+        eid=c.event(kind,today,dict(name=name,category=field(p,"category",70),size=len(blob),sha256=digest(blob),version=version),journal=j,parent=parent)
         c.db.execute("INSERT INTO files VALUES(?,?)",(eid,blob))
     return {"event":eid}
 
 
 def download(c,p):
-    e = c.get(p.get("id"),"File")
+    e = c.get(p.get("id"),"File","Personnel file")
+    if e["kind"]=="Personnel file":
+        from .staff import check
+        check(c)
     blob = find(c.db,"SELECT content FROM files WHERE event=?",e["id"])["content"]
     require(digest(blob)==e["data"]["sha256"],"File integrity check failed. Restore a verified copy.",500)
     return dict(name=e["data"]["name"],bytes=base64.b64encode(blob).decode("ascii"))
@@ -58,7 +68,12 @@ def snapshot(c,p):
     audit=rows(c.db,"""SELECT a.id,a.stamp,a.action,a.detail,u.name FROM audit a JOIN users u ON u.id=a.actor
                          WHERE a.book=? ORDER BY a.id DESC""",c.id)
     ca_reference=json.loads(Path(__file__).with_name("ca_reference.json").read_text(encoding="utf8")) if country=="CA" else None
-    return {**report,"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
+    from .plans import state as plan_state
+    from .staff import expose, PRIVATE
+    events,staff_data=expose(c,events,people,report,p["start"],p["end"])
+    if not staff_data["staffAccess"]:
+        audit=[item for item in audit if item["action"] not in PRIVATE]
+    return {**report,**staff_data,"plans":list(plan_state(events).values()),"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
             "members":people,"audit":audit,"balances":trial(c),"matches":rows(c.db,"SELECT * FROM matches WHERE book=?",c.id),
             "lessons":lessons(c,events) if c.info["practice"] else [],
             "employee":DEDUCTIONS[country],"employer":EMPLOYER[country],"treatments":NO_TAX[country],"taxTypes":TAX_TYPES[country]}

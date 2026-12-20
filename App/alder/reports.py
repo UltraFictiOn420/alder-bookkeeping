@@ -169,5 +169,8 @@ def projections(c,start,end):
            "Assumes open invoices and bills settle at carrying value on due dates. Overdue amounts fall in the cutoff month.")
     from .operations import operating_reports
     operating_reports(report,c,events,window,start,end,stats)
-    return dict(stats=stats,reports=reports,documents=documents,moneyColumns=sorted(MONEY))
+    from .detail import schedules
+    money=set(MONEY)
+    schedules(report,events,children,documents,lines,start,end,money)
+    return dict(stats=stats,reports=reports,documents=documents,moneyColumns=sorted(money))
 

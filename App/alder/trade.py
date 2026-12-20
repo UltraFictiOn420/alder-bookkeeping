@@ -2,6 +2,7 @@
 import re
 from decimal import Decimal
 from datetime import date
+from . import commerce
 from .core import choice, number, require, day, field, money, rounded, REGIONS, CURRENCIES
 
 TAX_TYPES = {"CA":["GST","HST","PST","QST","RST"], "US":["State","County","City","District","Local","Use"]}
@@ -103,12 +104,13 @@ def issue(c,p):
     when = day(p.get("day"))
     due = day(p.get("due")) if typ!="Expense" else when
     require(due>=when,"The due date cannot precede the document.")
-    code = c.account(p.get("code"),["Revenue" if sale else "Expense"],[""])
+    items,net=commerce.items_for(c,p,sale)
+    code=items[0]["code"] if items else c.account(p.get("code"),["Revenue" if sale else "Expense"],[""])
     ref = field(p,"ref",45)
     memo = field(p,"memo",140)
     curr = p.get("currency",c.info["currency"])
     fx,source = quote(c,p,curr)
-    net = money(p.get("amount"))
+    order_id=commerce.validate_conversion(c,p,items,contact["id"],typ,curr)
     t = tax(c,p,net,sale)
     gross = net+t["tax"]-t["use"]
     require(0<gross<=999_999_999_999,"Document total exceeds the limit.")
@@ -119,15 +121,18 @@ def issue(c,p):
     require(carrying>0 and (not sale or carrying>tax_value) and (sale or carrying+use>recovery),
             "The exchange rate rounds the amount too small for this document.")
     if sale:
-        lines = [("1100",carrying),(code,tax_value-carrying),("2100",-tax_value)]
+        lines = [("1100",carrying),*commerce.allocate(items,tax_value-carrying,code),("2100",-tax_value)]
     else:
         counter = "2000" if typ=="Bill" else c.account(p.get("bank"),controls=["bank","card"])
-        lines = [(code,carrying+use-recovery),("1300",recovery),(counter,-carrying),("2100",-use)]
+        lines = [*commerce.allocate(items,carrying+use-recovery,code),("1300",recovery),(counter,-carrying),("2100",-use)]
     tag = field(p,"tag",60,True)
     j = c.post(when,f"{ref} · {contact['ref']} · {memo}",typ,[l for l in lines if l[1]],tag)
-    return c.event(typ,when,dict(contact=contact["id"],name=contact["ref"],due=due,code=code,memo=memo,
+    eid=c.event(typ,when,dict(items=items,order=order_id,address=commerce.latest(c,contact)["data"]["address"],contact=contact["id"],name=contact["ref"],due=due,code=code,memo=memo,
                    currency=curr,rate=str(fx),quote=source,net=net,gross=gross,carrying=carrying,
                    treatment=t,taxValue=tax_value,recovery=recovery,tag=tag),ref=ref,journal=j,parent=contact["id"])
+    if order_id:
+        c.event("Order closed",when,dict(status="Converted",document=eid),str(order_id),j,order_id)
+    return eid
 
 
 def settle(c,p):
@@ -168,7 +173,7 @@ def trade(c,p):
     a = p["action"]
     if a=="contact":
         typ = choice(p.get("kind"), ["Customer","Supplier"])
-        event = c.event(typ,date.today().isoformat(),{k:field(p,k,180,True) for k in ("email","address","phone")},ref=field(p,"name",90))
+        event = c.event(typ,date.today().isoformat(),commerce.contact_info(p),ref=field(p,"name",90))
     elif a=="rule":
         event = tax_rule(c,p)
     elif a=="approve":

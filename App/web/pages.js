@@ -1,5 +1,9 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
+import {helpPage} from './help.js'
+import {planList} from './plans.js'
+import {orderList,current} from './commerce.js'
+import {staffPage} from './staff.js'
 import {overview,activity,pending,period,subt} from './overview.js'
 const add=(a,t,v='')=>can()?btn(a,t,'Plus','primary',v):''
 const goReport=t=>btn('report',t,'FileBarChart','outline',t)
@@ -11,7 +15,7 @@ const toolbar=(left,right='')=>`<div class="toolbar"><div class="row">${left}</d
 function trades(sale){
  const kind=sale?'Invoice':'Bill',part=sale?'Customer':'Supplier',expense=!sale&&S.filter==='Expenses'
  const has=evt(part).length
- const list=S.data.documents.filter(e=>e.kind===(expense?'Expense':kind)&&match(e.ref,e.data.name,e.data.memo)
+ const list=S.data.documents.filter(e=>e.kind===(expense?'Expense':kind)&&match(e.ref,e.data.name,e.data.memo,...(e.data.items||[]).map(x=>x.item))
   &&(S.filter==='All'||expense||S.filter==='Open'&&e.open||S.filter==='Overdue'&&e.open&&e.late>0||S.filter==='Settled'&&!e.open))
  let top=add('contact',part,part)
  if(has)top+=(sale?'':add('issue','Expense','Expense'))+add('issue',kind,kind)
@@ -21,27 +25,27 @@ function trades(sale){
  const d=e.data,c=d.currency
  return [docLink(e),h(d.name),date(e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
  cash(d.gross,c)+' '+c,cash(e.open,c),e.open&&can()?btn('settle',sale?'Receive':'Pay','','outline small',e.id):lineLink(e.journal)]
- }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.'))
+ }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.'))+orderList(sale)
 }
 function contacts(){
  return heading('Contacts','Customer and supplier records',add('contact','Customer','Customer')+add('contact','Supplier','Supplier'))+
  panel('',toolbar(searchBox('Search people and businesses'),goReport('Party statements'))+
- table(['Name','Type','Email','Phone','Address',''],S.data.events.filter(e=>['Customer','Supplier'].includes(e.kind)&&match(e.ref,e.kind,e.data.email)).map(e=>[
- h(e.ref),badge(e.kind),h(e.data.email),h(e.data.phone),h(e.data.address),btn('statement','Statement','','link',e.id)])))
+ table(['Name','Type','Email','Phone','Address',''],S.data.events.filter(e=>['Customer','Supplier'].includes(e.kind)&&match(e.ref,e.kind,...Object.values(current(e).data))).map(e=>[
+ btn('contactView',e.ref,'','link',e.id),badge(e.kind),h(current(e).data.email),h(current(e).data.phone),h(current(e).data.address),btn('statement','Statement','','link',e.id)])))
 }
 function accounting(){
  const data=S.data
  const rows=new Set(data.lines.filter(l=>match(l.memo,l.code,l.kind,l.tag,l.journal)).map(l=>l.journal))
  return heading('Accounting','All posted entries · '+data.book.currency,(can()?btn('journalPreview','Import CSV','Upload','outline'):'')+add('account','Account')+add('journal','Journal entry'))+
- panel('',toolbar(tabs(['Journal','Chart of accounts','Audit trail'],S.tab),searchBox())+
- (S.tab==='Journal'?activity(data.lines.filter(l=>rows.has(l.journal)),Infinity):S.tab==='Chart of accounts'?
+ panel('',toolbar(tabs(['Journal','Chart of accounts','Drafts & recurring','Audit trail'],S.tab),searchBox())+
+ (S.tab==='Drafts & recurring'?planList():S.tab==='Journal'?activity(data.lines.filter(l=>rows.has(l.journal)),Infinity):S.tab==='Chart of accounts'?
  table(['Code','Account','Class','Posting','#Balance'],data.accounts.filter(a=>match(a.name,a.code,a.kind)).map(a=>[
  btn('accountDetail',a.code,'','link',a.code),h(a.name),h(a.kind),a.control&&!['bank','card'].includes(a.control)?badge('Subledger'):badge('Direct','green'),cash(data.balances[a.code])]),'No matching accounts.')+
  `<p class="caption">All dates · Debit balances are positive. Credit balances are negative.</p>`:
  table(['Time · UTC','Actor','Action','Record'],data.audit.filter(a=>match(a.name,a.action,a.detail)).map(a=>[h(a.stamp.slice(0,19).replace('T',' ')),h(a.name),h(a.action),h(a.detail)]))))
 }
 export function reportData(){
- const r=S.data.reports[S.report],field=r.columns.indexOf('Account')
+ const r=S.data.reports[S.report]||S.data.reports['Income statement'],field=r.columns.indexOf('Account')
  const rows=r.rows.filter(row=>(!S.account||field<0||row[field]===S.account)&&match(...row))
  if(S.sort!=null){
   const k=S.sort
@@ -58,7 +62,7 @@ function reports(){
  k==='Journal'?lineLink(val):isMoney(k)?cash(val,S.data.book.currency,false):h(val)}</td>`
  }).join('')}</tr>`).join('')
  const tools=`<select id="report" aria-label="Report">${opts(Object.keys(S.data.reports),S.report)}</select>`+period()
- return heading('Reports',subt(),btn('savedReports','Views','BookMarked','outline')+btn('export','CSV','Download','outline')+btn('print','Print / PDF','Printer','outline'))+
+ return heading('Reports',subt(),btn('savedReports','Views','BookMarked','outline')+btn('export','CSV','Download','outline')+btn('workbook','Excel','FileText','outline')+btn('print','Print / PDF','Printer','outline'))+
  toolbar(tools,searchBox('Filter report'))+
  (S.report==='General ledger'?`<select id="ledgerFilter" aria-label="Filter account">${opts([['','All accounts'],...acList(()=>true)],S.account)}</select>`:'')+
  panel(S.report,`<div class="printhead">${h(S.data.book.name)} · ${h(subt())}</div>
@@ -74,7 +78,7 @@ function banking(){
  const rows=evt('Bank row').filter(x=>x.data.bank===k&&!matched.has(x.id))
  const last=evt('Reconciliation').filter(x=>x.data.bank===k).at(-1)
  const opening=last?.data.ending||0
- return heading('Banking','Reconcile signed statement movements to posted ledger lines.',goReport('Bank reconciliation')+add('import','Import CSV'))+
+ return heading('Banking','Reconcile signed statement movements to posted ledger lines.',goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
  toolbar(`<select id="bank" aria-label="Bank account">${opts(list,k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
  panel('Statement matching',`<form data-action="reconcile" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
@@ -105,8 +109,8 @@ export const ops=[
 function operations(){
  return heading('Operations','Connected schedules and accounting entries · '+S.data.book.currency)+
  (owner()&&!S.data.book.practice?toolbar(btn('advance','Intercompany advance','ArrowLeftRight','outline')+btn('combine','Combined trial balance','Scale','outline')):'')+
- toolbar(['Inventory valuation','Fixed asset register','Loan balances','Payroll register','Budget vs actual'].map(goReport).join(''))+
- (can()?cards(ops.map(([k,t,d,i])=>['op',t,d,i,k])):'')
+ toolbar(['Inventory valuation','Fixed asset register','Loan balances',...(S.data.staffAccess?['Payroll register']:[]),'Budget vs actual'].map(goReport).join(''))+
+ (can()?cards(ops.filter(([k])=>S.data.staffAccess||!['payroll','remit'].includes(k)).map(([k,t,d,i])=>['op',t,d,i,k])):'')
 }
 function insights(){
  const data=S.data
@@ -157,33 +161,14 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.1.0',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.2.0',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
- panel('Company access',table(['Login','Role'],S.data.members.map(m=>[h(m.name),badge(m.role)])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
+ panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
  panel('My sign-in',toolbar(btn('password','Change passphrase','KeyRound','outline')+(u.protected?badge('Authenticator enabled','green'):btn('mfa','Add authenticator','ShieldCheck','outline'))+btn('logout','Sign out','LogOut','outline')))+
  panel('Regional display',toolbar(`<select id="locale" aria-label="Dates and numbers">${opts([['en-CA','English · Canada'],['fr-CA','Français · Canada'],['en-US','English · United States']],S.locale)}</select>`,'Dates and figures only. Navigation is in English.'))
 }
-const glossary=[
- ['Start a company','Use the company switcher to create separate books. Record a balanced opening journal, then add contacts. Keep actual client information out of this evaluation build.'],
- ['Debit and credit','Assets and expenses normally increase with a debit. Liabilities, equity and revenue normally increase with a credit. Contra accounts offset a related class.'],
- ['Accruals and prepayments','A consumed but unpaid service can create a liability. A payment in advance can create an asset. Record expense as the service is consumed.'],
- ['Customer invoices','Add a customer. Choose Sales, enter a net price and reviewed tax treatment, then post. Use Receive to clear the receivable.'],
- ['Supplier bills','A bill increases payables. Use Pay for settlement. An expense records a purchase already paid from a bank or card.'],
- ['Corrections','Open a manual entry and use Reverse. Unpaid invoices or bills can be fully credited. Preserve evidence. Unsupported corrections need review.'],
- ['Bank matching','Use signed CSV amounts. Match a row to a ledger line and verify the statement ending balance. Outstanding cheques may remain uncleared.'],
- ['Trial balance','If a draft differs, check each amount and its side. Equal debits and credits cannot detect every classification error.'],
- ['Canada','Verify registration, place of supply and commercial-use evidence. A zero-rated supply is distinct from an exempt one. Book depreciation and CCA need separate schedules.'],
- ['United States','Check state and local sourcing, nexus, certificates and product taxability. Keep book and tax calculations separate.'],
- ['Foreign currency','Enter functional currency per unit of invoice currency. Check nexus, customs, permanent establishment and transfer pricing separately. A currency choice never establishes an exemption.'],
- ['Month-end','Reconcile banks, receivables, payables and tax. Inspect missing evidence, accruals, payroll and depreciation. Review before applying a permanent period lock.'],
- ['Keyboard','Ctrl+K finds records. Alt+J opens a journal. Escape closes a dialog. Tab and Shift+Tab move between controls.'],
- ['Software and privacy','Alder Books 0.1 · AGPL-3.0-or-later. Full source and notices accompany this build. Protect your portable drive. Use Back up & exit in the launcher before ejecting. No bank feeds, filing or remote AI.']]
-function help(){
- return heading('Help & glossary','Local reference · Answers are not submitted to an external service.')+panel('',toolbar(searchBox('Search help'))+
- glossary.filter(x=>match(...x)).map(([t,d])=>`<details ${S.query?'open':''}><summary>${h(t)}</summary><p>${h(d)}</p></details>`).join(''))
-}
 export function page(){
  return ({Overview:overview,Sales:()=>trades(true),Purchases:()=>trades(false),Banking:banking,Contacts:contacts,Accounting:accounting,Reports:reports,
- 'Tax centre':tax,Operations:operations,Review:review,Documents:documents,Practice:practice,Settings:settings,Help:help})[S.page]()
+ 'Tax centre':tax,Employees:staffPage,Payroll:staffPage,Operations:operations,Review:review,Documents:documents,Practice:practice,Settings:settings,Help:helpPage})[S.page]()
 }
 

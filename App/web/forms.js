@@ -1,6 +1,8 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
+import {itemSection,itemsValue,updateTotal} from './commerce.js'
 import {ops} from './pages.js'
+import {staffValues} from './staff.js'
 const optional=(key,name,v='')=>input(key,name,v,'text','data-opt')
 const memo=()=>input('memo','Description')
 const tag=()=>optional('tag','Project / department · optional')
@@ -27,7 +29,7 @@ export function updateDifference(){
  $('#difference').textContent=total?'Difference · '+cash(total):'Debits equal credits'
 }
 export const component=()=>`<div class="component">${select('taxType','Component',S.data.taxTypes)}${amt('Rate %','pct')}${square('removeLine','X','Remove component')}</div>`
-function issue(kind){
+export function issue(kind,source=null){
  const sale=kind==='Invoice',expense=kind==='Expense',d=S.data
  const ok=evt('Approval').map(e=>e.parent)
  const rules=evt('Rule').filter(e=>ok.includes(e.id)).map(e=>[e.id,e.ref+' · '+e.data.region+' · '+e.data.components.map(x=>x.type+' '+x.rate+'%').join(' + ')])
@@ -35,13 +37,17 @@ function issue(kind){
  if(!parties.length){modal('Add a contact first',`<p>You need a ${sale?'customer':'supplier'} for this document.</p>${btn('contact','Add contact','Plus','primary',sale?'Customer':'Supplier')}`);return}
  const due=new Date();due.setDate(due.getDate()+30)
  form('issue','New '+kind.toLowerCase(),hidden('kind',kind)+
- select('contact',sale?'Customer':'Supplier',parties)+input('ref',kind+' reference')+when()+
- (expense?bank(true):input('due','Due date',iso(due),'date'))+memo()+select('code',sale?'Revenue account':'Expense account',
- acList(a=>a.kind===(sale?'Revenue':'Expense')&&!a.control),sale?'4100':'5100')+
- amt('Amount before tax')+select('currency','Document currency',S.session.currencies,d.book.currency)+fx()+
+ select('contact',sale?'Customer':'Supplier',parties,source?.data.contact)+input('ref',kind+' reference')+when()+
+ (expense?bank(true):input('due','Due date',iso(due),'date'))+input('memo','Description',source?.data.memo||'')+select('currency','Document currency',S.session.currencies,source?.data.currency||d.book.currency)+fx(source?.data.currency||d.book.currency)+
+ itemSection(sale,source)+
  select('tax','Tax treatment',[['','Choose treatment'],...rules,...d.treatments])+input('evidence','Tax basis / evidence')+
  (d.book.country==='CA'&&!sale?full('<label class="check"><input type="checkbox" name="recover">Claim all eligible GST/HST or QST on this purchase. I verified eligibility.</label>'):'')+
- full(tag())+full(note('Use Tax centre to set up approved rates. Verify the tax evidence and registration before posting.')),review,true)
+ full(optional('tag','Project / department',source?.data.tag||''))+full(note('Use Tax centre to set up approved rates. Verify the tax evidence and registration before posting.')),review,true)
+ if(source){
+  updateTotal();for(const x of all('#items input'))x.readOnly=true
+  for(const x of all('#items select,#dialog [name=contact],#dialog [name=currency]'))for(const o of x.options)o.disabled=!o.selected
+  for(const x of all('[data-act=addItem],[data-act=deleteItem]'))x.hidden=true
+ }
 }
 function operation(a){
  const def=ops.find(x=>x[0]===a)
@@ -76,12 +82,11 @@ export async function openForm(a,v){
  case 'reset':form(a,'Reset '+b.name,full(note('Archive this practice ledger and its lesson history. A fresh copy opens with new sample records.'))+full(confirmInput('RESET')),'Reset practice');break
  case 'period':form('range','Reporting period',full(`<div class="row">${[['month','Month'],['quarter','Quarter'],['year','Fiscal year'],['six','6 months']].map(([k,t])=>btn('preset',t,'','outline small',k)).join('')}</div>`)+
  input('start','From',S.start,'date')+input('end','Through',S.end,'date'),'Apply dates');break
- case 'contact':form(a,'Add '+v.toLowerCase(),hidden('kind',v)+full(input('name','Display name'))+optional('email','Email')+optional('phone','Phone')+full(optional('address','Postal address')),'Save contact');break
  case 'journal':form(a,'New journal entry',select('kind','Entry type',['Journal','Opening','Adjustment','Accrual','Prepayment'])+when()+memo()+tag()+
   full(`<div id="lines">${journalLine()+journalLine()}</div><div class="spread">${btn('addLine','Add line','Plus','outline small')}<strong id="difference">Enter debits and credits</strong></div>`)+
   full(note('Use the related workflow for receivables, payables and other controlled accounts.')),review,true);break
  case 'account':form(a,'Add account',input('code','Account code')+input('name','Account name')+select('kind','Class',['Asset','Liability','Equity','Revenue','Expense'])+
-  select('control','Role',[['','General'],['bank','Bank or cash · asset'],['card','Credit card · liability']]),'Create account');break
+  select('control','Role',[['general','General'],['bank','Bank or cash · asset'],['card','Credit card · liability']]),'Create account');break
  case 'issue':issue(v);break
  case 'settle':{
   const e=eventBy(v),doc=d.documents.find(x=>x.id==v)
@@ -137,6 +142,7 @@ export async function openForm(a,v){
 }
 export async function values(el){
  const p=Object.fromEntries(new FormData(el).entries()),a=el.dataset.action
+ if(['issue','order'].includes(a))itemsValue(el,p)
  if(a==='journal')p.lines=all('.jline',el).map(l=>({code:$('[data-code]',l).value,debit:$('[data-debit]',l).value,credit:$('[data-credit]',l).value}))
  if(a==='rule'){
   p.components=all('.component',el).map(l=>({type:$('select',l).value,rate:$('input',l).value}))
@@ -152,7 +158,10 @@ export async function values(el){
   p.pairs=all('[data-match]',el).filter(x=>x.value&&x.dataset.day<=p.day).map(x=>({row:x.dataset.match,line:x.value}))
   for(const k of Object.keys(p))if(k.startsWith('row'))delete p[k]
  }
- if(a==='upload'){
+ if(a==='account'&&p.control==='general')p.control=''
+ if(a==='staffGrant')p.enabled=p.enabled==='yes'
+ if(a==='payRun')staffValues(el,p)
+ if(a==='upload'||a==='personnelFile'){
   const file=$('#evidence').files[0]
   if(file.size>4194304)throw new Error('Choose a file up to 4 MiB.')
   p.name=file.name

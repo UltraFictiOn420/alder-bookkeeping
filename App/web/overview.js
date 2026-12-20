@@ -13,16 +13,16 @@ export function auth(setup){
  <div class="fine">${icon('LockKeyhole',16)}<div>Local evaluation build. Use fictional records. ${setup?'Keep your passphrase somewhere safe. There is no email recovery.':'Books and attachments stay in your portable folder.'}</div></div></div></div></main>`
 }
 export const navigation=[
- ['Overview','LayoutDashboard'],['Sales','CircleDollarSign'],['Purchases','ReceiptText'],['Banking','Landmark'],['Contacts','UsersRound'],
+ ['Overview','LayoutDashboard'],['Sales','CircleDollarSign'],['Purchases','ReceiptText'],['Banking','Landmark'],['Contacts','UsersRound'],['Employees','BriefcaseBusiness'],['Payroll','HandCoins'],
  ['Accounting','NotebookPen'],['Reports','ChartNoAxesCombined'],['Tax centre','Calculator'],['Operations','Boxes'],
  ['Review','ListChecks'],['Documents','Files'],['Practice','GraduationCap']]
 export function shell(content){
  const b=S.data?.book
- const nav=(x,i)=>`${i===5?'<div class="navlabel">LEDGER</div>':i===9?'<div class="navlabel">WORKSPACE</div>':''}${btn('go',x[0],x[1],S.page===x[0]?'nav active':'nav',x[0],S.page===x[0]?'aria-current="page"':'')}`
+ const nav=(x,i)=>`${i===7?'<div class="navlabel">LEDGER</div>':i===11?'<div class="navlabel">WORKSPACE</div>':''}${btn('go',x[0],x[1],S.page===x[0]?'nav active':'nav',x[0],S.page===x[0]?'aria-current="page"':'')}`
  return `<div class="layout"><aside>${brand()}${b?`<button class="book-switch" title="${h(b.name)}" data-act="switch"><span class="org">${h(b.name[0].toUpperCase())}</span><span><b>${h(b.name)}</b><small>${b.practice?'Practice':'Client books'} · ${b.currency}</small></span>${icon('ChevronsUpDown',16)}</button><nav>${navigation.map(nav).join('')}</nav>`:''}
  <div class="navend">${b?[['Help','CircleHelp'],['Settings','Settings']].map(nav).join(''):''}${userMenu()}</div></aside>
  <button class="shade" data-act="menu" aria-label="Close menu"></button>
- <div class="workspace"><div class="top"><div class="row"><span class="burger">${square('menu','Menu','Menu')}</span>${b?`<button data-act="search" class="search" aria-label="Search this company">${icon('Search')}<span>Search this company</span><kbd>Ctrl K</kbd></button>`:brand()}</div>
+ <div class="workspace"><div class="top"><div class="row"><span class="burger">${square('menu','Menu','Menu')}</span>${b?`<button data-act="search" class="search" aria-label="Search this company">${icon('Search')}<span>Search records, tools & help</span><kbd>Ctrl K</kbd></button>`:brand()}</div>
  <div class="row">${b?`<button class="mode ${b.practice?'practice':''}" data-act="switch">${icon(b.practice?'GraduationCap':'Building2')}${b.practice?'Practice mode':'Client books'}${icon('ChevronDown',14)}</button><span class="divide"></span>${square('go','CircleHelp','Help','Help')}${can()?btn('new','New entry','Plus','primary'):''}`:btn('logout','Sign out','LogOut','plain')}</div></div>
  <main id="main" tabindex="-1">${b?`<div class="mobile-company">${btn('switch',b.name,'Building2','link')}</div>`:''}${content}</main></div></div>`
 }
@@ -76,6 +76,7 @@ export function overview(){
  const overdue=documents.filter(e=>e.kind==='Invoice'&&e.open&&e.late>0)
  const bills=documents.filter(e=>e.kind==='Bill'&&e.open)
  const tasks=pending(), rows=evt('Bank row').length-S.data.matches.length
+ const plans=S.data.plans.filter(x=>x.next&&x.next<=iso())
  const work=[
   [overdue.length,'Overdue invoices','Sales','Clock3','coral'],[bills.length,'Bills to pay','Purchases','ReceiptText','gold'],
   [rows,'Unmatched bank rows','Banking','Landmark','blue'],[tasks.length,'Open tasks','Review','ListChecks','lilac']
@@ -85,6 +86,7 @@ export function overview(){
  ['Payables',v.ap,'ArrowUpRight','Payables aging',bills.length+' unpaid bills','gold'],['Net income',v.profit,'TrendingUp','Income statement','Selected period','lilac']]
  const periodLines=S.data.lines.filter(l=>l.day>=S.start&&l.day<=S.end)
  return heading('Overview',subt(),period())+
+ (plans.length?'<div class="spread">'+badge(plans.length+' scheduled entries ready for review','gold')+btn('section','Review schedules','CalendarDays','link','Accounting/Drafts & recurring')+'</div>':'')+
  (!S.data.lines.length?note('Your ledger is empty. Add an opening journal or create a contact to start invoicing.'):'')+
  `<div class="metrics">${metrics.map(([n,v,ic,r,t,cl])=>`<button class="metric" data-act="report" data-val="${r}"><div><span class="tile ${cl}">${icon(ic,18)}</span>${n}${icon('ArrowUpRight',15)}</div><strong>${cash(v)}</strong><small>${h(t)}</small></button>`).join('')}</div>
  <div class="dashgrid">${panel('Revenue & expenses',`<div class="legend"><span><i></i>Revenue <b>${cash(v.revenue)}</b></span><span><i></i>Expenses <b>${cash(v.expense)}</b></span></div>${chart()}`,btn('report','View report','ArrowUpRight','link','Monthly results'),'performance')}

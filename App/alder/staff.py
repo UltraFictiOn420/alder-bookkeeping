@@ -1,0 +1,346 @@
+"""Company-private employee records, time approval, leave banks and pay runs.
+Calculates contractual earnings only. Statutory and benefit inputs come from an approved register.
+"""
+from datetime import date
+from decimal import Decimal
+import re
+from .core import (choice, number, require, day, field, money, rounded, REGIONS, rows, find, Problem,
+                   decimal_text)
+from .operations import DEDUCTIONS, EMPLOYER, payroll_parts
+
+PRIVATE={"Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
+         "Pay detail","Pay cancellation","Personnel file","Employee memo"}
+ACTIONS={"employee","staffGrant","hours","timeDecision","withdrawTime","leave","staffNote","payRun","cancelRun"}
+CYCLE={"Weekly":52,"Biweekly":26,"Twice monthly":24,"Monthly":12}
+WORK=("regular","overtime","vacation","sick")
+ACCRUAL=("vacationCredit","sickCredit")
+STATUS=("Active","On leave","Inactive","Terminated")
+
+
+def today():
+    return date.today().isoformat()
+
+
+def permitted(c,actor=None):
+    target=actor or c.user
+    if target==c.user and c.info["role"]=="Owner":
+        return True
+    if target==c.user and c.info["role"] not in ("Bookkeeper","Reviewer"):
+        return False
+    grants=[x for x in c.events("Staff grant") if x["data"]["user"]==target]
+    return bool(grants and max(grants,key=lambda x:x["id"])["data"]["enabled"])
+
+
+def check(c):
+    require(permitted(c),"The owner must grant employee and payroll access for this business.",403)
+
+
+def grant(c,target,enabled):
+    c.allow("Owner")
+    require(target!=c.user and type(enabled) is bool,"Choose another member and a valid access level.")
+    if enabled:
+        r=find(c.db,"SELECT role FROM members WHERE book=? AND actor=?",c.id,target)
+        require(r["role"] in ("Reviewer","Bookkeeper"),"Give this member a bookkeeping or review role first.")
+    return c.event("Staff grant",today(),dict(user=target,enabled=enabled))
+
+
+def qty(p,k,signed=False):
+    n=money(p.get(k) or "0",zero=True,signed=signed)
+    require(abs(n)<=10000000,"Check the number of hours.")
+    return n
+
+
+def employee(c,ident):
+    base=c.get(ident,"Employee")
+    return max([base]+c.events("Employment change",base["id"]),key=lambda e:e["id"])
+
+
+def directory(events):
+    people={}
+    for event in sorted(events,key=lambda e:e["id"]):
+        if event["kind"] in ("Employee","Employment change"):
+            eid=event["parent"] or event["id"]
+            people[eid]=dict(event["data"],id=eid,revision=event["id"])
+    return people
+
+
+def create_or_update(c,p):
+    ident=number(p["id"]) if p.get("id") else None
+    old=employee(c,ident) if ident else None
+    if old:
+        require(number(p.get("version"))==old["id"],"This profile changed. Reopen it before editing.",409)
+    code=field(p,"code",25).upper()
+    require(re.fullmatch("[A-Z0-9][A-Z0-9._-]*",code),"Employee number can contain letters, numbers, dots and hyphens.")
+    country=c.info["country"]
+    info={k:field(p,k,160,True) for k in ("preferred","middle","pronouns","email","phone","mobile","street","unit","city",
+        "postal","homeRegion","homeCountry","emergencyName","emergencyPhone","relationship","job","department","manager",
+        "location","costCentre","locality","provider","classification","benefitPlan","notes","filingStatus","taxLocality")}
+    info.update(code=code,first=field(p,"first",60),last=field(p,"last",80),
+                region=choice(p.get("region"),REGIONS[country],"employment region"),
+                hire=day(p.get("hire")),status=choice(p.get("status"),STATUS,"employment status"),
+                category=choice(p.get("category"),["Full-time","Part-time","Temporary","Seasonal","Casual"]),
+                basis=choice(p.get("basis"),["Hourly","Salary"]),cycle=choice(p.get("cycle"),CYCLE),
+                method=choice(p.get("method"),["Cheque","Check","Direct deposit","Cash","Other"]),
+                rate=money(p.get("rate")),otRate=money(p.get("otRate") or "0",zero=True),
+                standard=qty(p,"standard"),vacationCredit=qty(p,"vacationCredit"),sickCredit=qty(p,"sickCredit"))
+    for key in ("end","birth","federalForm","regionalForm","reviewDate"):
+        info[key]=day(p[key]) if p.get(key) else ""
+    for key in ("govLast","bankLast"):
+        val=field(p,key,4,True)
+        require(not val or re.fullmatch("[0-9]{4}",val),"Use the last four digits only. Never enter a full ID or bank number.")
+        info[key]=val
+    require(not info["birth"] or info["birth"]<info["hire"],"Check birth and hire dates.")
+    require(not info["email"] or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",info["email"]),"Check the email address.")
+    require(not info["end"] or info["end"]>=info["hire"],"The last work date must follow the hire date.")
+    require(info["status"]!="Terminated" or info["end"],"Enter the last work date for a terminated employee.")
+    if old:
+        require(old["data"]["code"]==code,"The employee number is permanent.")
+        for k in ("openingVacation","openingSick"):
+            info[k]=old["data"][k]
+        for e in c.events(parent=ident):
+            if e["kind"]=="Pay detail":
+                require(info["hire"]<=e["data"]["start"] and (not info["end"] or e["data"]["end"]<=info["end"]),
+                        "The new dates would exclude an existing pay statement.")
+        info["change"]=field(p,"change",140)
+        return c.event("Employment change",today(),info,parent=ident)
+    info.update(openingVacation=qty(p,"openingVacation"),openingSick=qty(p,"openingSick"))
+    return c.event("Employee",today(),info,ref=code)
+
+
+def state(events):
+    people=directory(events)
+    hours,paid,decisions={},set(),{}
+    cancelled={e["data"]["detail"] for e in events if e["kind"]=="Pay cancellation"}
+    for person in people.values():
+        person.update(vacationBalance=person["openingVacation"],sickBalance=person["openingSick"])
+    for e in events:
+        k,d=e["kind"],e["data"]
+        if k=="Time record":
+            hours[e["id"]]=dict(d,id=e["id"],day=e["day"],staff=e["parent"])
+        elif k in ("Time decision","Time withdrawal"):
+            decisions[e["parent"]]=d["decision"]
+        elif k=="Pay detail" and e["id"] not in cancelled:
+            paid.update(d["times"])
+            for bank in ("vacation","sick"):
+                people[e["parent"]][bank+"Balance"]+=d[bank+"Credit"]-d[bank]
+        elif k=="Leave change":
+            people[e["parent"]][d["bank"]+"Balance"]+=d["hours"]
+    for ident,t in hours.items():
+        t["status"]="Paid" if ident in paid else decisions.get(ident,"Pending")
+    return people,hours,cancelled
+
+
+def active_at(d,start,end):
+    require(d["hire"]<=start and (not d["end"] or end<=d["end"]),"Keep the work period inside the employee's service dates.")
+
+
+def record(c,p):
+    action=p["action"]
+    ident=number(p.get("id"))
+    if action=="withdrawTime":
+        row=c.get(ident,"Time record")
+        require(row["day"]>c.info["locked"],"This work date is locked.")
+        item=state(c.events())[1][ident]
+        require(item["status"]=="Approved","Only approved, unpaid hours can be withdrawn.")
+        return c.event("Time withdrawal",today(),dict(decision="Rejected",note=field(p,"note",220)),str(ident),parent=ident)
+    if action=="timeDecision":
+        hours=c.get(ident,"Time record")
+        require(hours["day"]>c.info["locked"],"This time record is in a locked period.")
+        decision=choice(p.get("decision"),("Approved","Rejected"))
+        require(not c.events("Time decision",ident),"This time record has already been reviewed.")
+        return c.event("Time decision",today(),dict(decision=decision,note=field(p,"note",220,True)),str(ident),parent=ident)
+    current=employee(c,ident)["data"]
+    when=day(p.get("day"))
+    if action=="staffNote":
+        return c.event("Employee memo",when,dict(note=field(p,"note",1200),topic=field(p,"topic",70)),parent=ident)
+    require(when>c.info["locked"],"This period is locked.")
+    if action=="leave":
+        bank=choice(p.get("bank"),("sick","vacation"))
+        amount=qty(p,"hours",True)
+        person=state(c.events())[0][ident]
+        require(amount and person[bank+"Balance"]+amount>=0,"Check the adjustment against the available leave.")
+        return c.event("Leave change",when,dict(bank=bank,hours=amount,note=field(p,"note",220)),parent=ident)
+    active_at(current,when,when)
+    require(current["status"]!="Inactive","This employee is inactive.")
+    d={k:qty(p,k) for k in WORK}
+    require(0<sum(d.values())<=2400,"Daily hours must be above zero and no more than 24.")
+    _,hours,cancelled=state(c.events())
+    require(not any(t["staff"]==ident and t["day"]==when and t["status"]!="Rejected" for t in hours.values()),
+            "A time record already exists for that date. Reject the pending record first.")
+    require(not any(x["id"] not in cancelled and x["data"]["start"]<=when<=x["data"]["end"]
+                    for x in c.events("Pay detail",ident)),"A posted pay period covers this date.")
+    d.update(tag=field(p,"tag",60,True),note=field(p,"note",220,True))
+    return c.event("Time record",when,d,parent=ident)
+
+
+def scaled(value,units):
+    return rounded(Decimal(value)*units/100)
+
+
+def earnings(person,entries,row,country):
+    hours={k:sum(t[k] for t in entries) for k in WORK}
+    if hours["overtime"]:
+        require(person["otRate"]>0,"Add a reviewed overtime rate to this employee's profile.")
+    hourly=person["basis"]=="Hourly"
+    base=scaled(person["rate"],hours["regular"]) if hourly else rounded(Decimal(person["rate"])/CYCLE[person["cycle"]])
+    wages=dict(base=base,otPay=scaled(person["otRate"],hours["overtime"]),
+               leavePay=scaled(person["rate"],hours["vacation"]+hours["sick"]) if hourly else 0,
+               otherPay=money(row.get("otherPay") or "0",zero=True),
+               adjustment=money(row.get("adjustment") or "0",zero=True,signed=True))
+    gross=sum(wages.values())
+    require(0<gross<=999_999_999_999,"Gross earnings must be positive. Check approved time and adjustments.")
+    deductions=payroll_parts(row,"employee",DEDUCTIONS[country])
+    contributions=payroll_parts(row,"employer",EMPLOYER[country])
+    require(not (any(x.get("CPP") for x in (deductions,contributions)) and
+                 any(x.get("QPP") for x in (deductions,contributions))),"Check pension jurisdiction for this employee.")
+    withheld,extra=sum(deductions.values()),sum(contributions.values())
+    require(withheld<gross,"Employee deductions must be less than gross earnings.")
+    credits={k:qty(row,k) if k in row else person[k] for k in ACCRUAL}
+    for bank in ("vacation","sick"):
+        require(person[bank+"Balance"]+credits[bank+"Credit"]>=hours[bank],"This run exceeds available "+bank+" hours.")
+    return dict(**wages,**hours,**credits,gross=gross,withheld=withheld,extra=extra,net=gross-withheld,
+                employee=deductions,employer=contributions,times=[t["id"] for t in entries])
+
+
+def prepare_run(c,p):
+    check(c)
+    start,end,when=day(p.get("start")),day(p.get("end")),day(p.get("day"))
+    require(start<=end<=when,"Use a pay date on or after the end of the work period.")
+    require(when>c.info["locked"],"The pay date is locked.")
+    bank=c.account(p.get("bank"),controls=["bank"])
+    staff=p.get("staff")
+    require(isinstance(staff,list) and 0<len(staff)<=40,"Select 1 to 40 employees.")
+    events=c.events()
+    people,times,cancelled=state(events)
+    ids=set()
+    details=[]
+    for row in staff:
+        require(isinstance(row,dict),"Check the employee selection.")
+        ident=number(row.get("id"))
+        require(ident in people and ident not in ids,"Select each employee once from this company.")
+        ids.add(ident)
+        person=people[ident]
+        require(person["status"]!="Inactive","An inactive employee was selected.")
+        require(person["revision"]==number(row.get("version")),"An employee profile has changed. Reopen payroll.",409)
+        active_at(person,start,end)
+        for e in events:
+            if e["kind"]=="Pay detail" and e["parent"]==ident and e["id"] not in cancelled:
+                require(end<e["data"]["start"] or start>e["data"]["end"],"This pay period overlaps an existing payment for "+person["code"]+".")
+        period=[t for t in times.values() if t["staff"]==ident and start<=t["day"]<=end and t["status"]!="Rejected"]
+        require(all(t["status"]=="Approved" for t in period),"Review pending time first for "+person["code"]+".")
+        d=earnings(person,period,row,c.info["country"])
+        d.update(staff=ident,version=person["revision"],code=person["code"],name=person["first"]+" "+person["last"],
+                 department=person["department"],method=person["method"],region=person["region"],
+                 start=start,end=end,cycle=person["cycle"],basis=person["basis"],rate=person["rate"],otRate=person["otRate"],
+                 note=field(row,"note",180,True),tag=field(row,"tag",60,True) or person["costCentre"][:60])
+        if d["adjustment"] or d["otherPay"]:
+            require(d["note"],"Explain any earnings adjustment or additional pay.")
+        details.append(d)
+    summary={key:sum(d[key] for d in details) for key in ("gross","net","extra","withheld")}
+    for key in ("employee","employer"):
+        summary[key]={name:sum(d[key].get(name,0) for d in details) for name in sorted({n for d in details for n in d[key]})}
+    summary.update(name="Employee payroll",start=start,end=end,bank=bank,count=len(details))
+    return summary,details
+
+
+def post_run(c,p):
+    ref=field(p,"ref",45)
+    require(p.get("verified")=="yes","Verify payroll deductions and employer amounts against the approved payroll register.")
+    summary,details=prepare_run(c,p)
+    lines=[]
+    for d in details:
+        lines.extend([("5500",d["gross"],d["tag"]),("5510",d["extra"],d["tag"])])
+    lines.extend([("2200",-summary["withheld"]-summary["extra"],""),(summary["bank"],-summary["net"],"")])
+    j=c.post(p["day"],ref+" · Employee payroll","Payroll",[x for x in lines if x[1]])
+    batch=c.event("Payroll",p["day"],summary,ref,j)
+    for d in details:
+        c.event("Pay detail",p["day"],dict(d,batch=batch),journal=j,parent=d["staff"])
+    return dict(journal=j,event=batch,summary=summary,details=details)
+
+
+def cancel_run(c,p):
+    c.allow("Owner","Reviewer")
+    e=c.get(p.get("id"),"Payroll")
+    when=day(p.get("day"))
+    require(when>=e["day"] and e["data"].get("count") and not e["data"].get("voidOf"),
+            "Only an original employee run can be reversed on or after the pay date.")
+    require(not any(x["id"]>e["id"] and x["kind"] in ("Remittance","Payroll") for x in c.events()),
+            "Reverse only the latest run before any remittance. Review later activity.")
+    require(not rows(c.db,"SELECT 1 FROM matches m JOIN lines l ON l.id=m.line WHERE l.journal=?",e["journal"]),
+            "This payroll is reconciled. Review the bank statement first.")
+    original=rows(c.db,"SELECT code,amount,tag FROM lines WHERE book=? AND journal=?",c.id,e["journal"])
+    ref=field(p,"ref",60)
+    j=c.post(when,ref+" · Reverse employee payroll","Payroll",[(x["code"],-x["amount"],x["tag"]) for x in original],reversal=e["journal"])
+    summary=dict(e["data"],voidOf=e["id"],name="Payroll reversal")
+    for k in ("gross","extra","net","withheld"):
+        summary[k]=-summary[k]
+    for k in ("employee","employer"):
+        summary[k]={name:-v for name,v in summary[k].items()}
+    key=c.event("Payroll",when,summary,ref,j,parent=e["id"])
+    for x in c.events("Pay detail"):
+        if x["data"]["batch"]==e["id"]:
+            c.event("Pay cancellation",when,dict(detail=x["id"],reason=field(p,"reason",180)),str(x["id"]),j,x["parent"])
+    people,_,_=state(c.events())
+    require(all(min(x["vacationBalance"],x["sickBalance"])>=0 for x in people.values()),"Reversal would overdraw a leave bank.")
+    return dict(journal=j,event=key)
+
+
+def dispatch(c,p):
+    check(c)
+    a=p["action"]
+    if a=="payRun":
+        return post_run(c,p)
+    if a=="cancelRun":
+        return cancel_run(c,p)
+    if a=="staffGrant":
+        return {"event":grant(c,number(p.get("user")),p.get("enabled"))}
+    return {"event":create_or_update(c,p) if a=="employee" else record(c,p)}
+
+
+def expose(c,events,people,report,start,end):
+    access=permitted(c)
+    if not access:
+        for k in ("Payroll components","Payroll register"):
+            report["reports"].pop(k,None)
+        clean=[]
+        for x in events:
+            if x["kind"] in PRIVATE:
+                continue
+            if x["kind"]=="Payroll":
+                x=dict(x,data={"name":"Payroll","gross":x["data"]["gross"],"net":x["data"]["net"]})
+            clean.append(x)
+        return clean,{"staffAccess":False,"staff":[],"timeRows":[],"cancelled":[]}
+    if c.info["role"]=="Owner":
+        for m in people:
+            m["staffAccess"]=permitted(c,m["id"])
+    directory_now,hours,cancelled=state(events)
+    pay=[]
+    time=[]
+    byid={e["id"]:e for e in events}
+    ytd={}
+    for e in events:
+        if e["kind"] not in ("Pay detail","Pay cancellation") or e["day"]>end:
+            continue
+        sign=1 if e["kind"]=="Pay detail" else -1
+        d=e["data"] if sign==1 else byid[e["data"]["detail"]]["data"]
+        amounts=[sign*d[k] for k in ("gross","withheld","extra","net")]
+        if e["day"]>=start:
+            pay.append([e["day"],d["code"],d["name"],d["start"],d["end"],d["region"],*amounts,e["journal"]])
+        if e["day"][:4]==end[:4]:
+            rec=ytd.setdefault(d["code"],[d["code"],d["name"],0,0,0,0])
+            for i,value in enumerate(amounts):
+                rec[i+2]+=value
+    for t in hours.values():
+        if start<=t["day"]<=end:
+            person=directory_now[t["staff"]]
+            time.append([t["day"],person["code"],person["first"]+" "+person["last"],t["tag"],*[decimal_text(t[k]) for k in WORK],t["status"]])
+    report["reports"].update({
+      "Employee earnings":dict(columns="Date|Employee|Name|From|Through|Region|Gross|Deductions|Employer|Net|Journal".split("|"),rows=pay,note="Employee runs and dated corrections. Group-only journals are separate."),
+      "Employee year to date":dict(columns="Employee|Name|Gross|Deductions|Employer|Net".split("|"),rows=list(ytd.values()),note="Posted pay dates from 1 January through the report cutoff. Excludes unallocated payroll journals."),
+      "Timesheets":dict(columns="Date|Employee|Name|Project|Regular|OT|Vacation|Sick|Status".split("|"),rows=time,note="Decimal hours in the selected dates, with current approval and payment status."),
+      "Leave balances":dict(columns="Employee|Name|Vacation hours|Sick hours".split("|"),rows=[[p["code"],p["first"]+" "+p["last"],decimal_text(p["vacationBalance"]),decimal_text(p["sickBalance"])] for p in directory_now.values()],note="Current hours after posted payroll and adjustments. All dates.")
+    })
+    from .detail import staff_schedules
+    staff_schedules(report,events,directory_now,start,end)
+    return events,{"staffAccess":True,"staff":list(directory_now.values()),"timeRows":list(hours.values()),"cancelled":list(cancelled)}
+

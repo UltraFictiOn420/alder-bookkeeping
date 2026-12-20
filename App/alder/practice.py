@@ -100,5 +100,17 @@ def practice(db,uid,p,c=None):
             settle(ctx,dict(action="settle",id=e,day=when(ago-6),amount=str(amount),bank="1000",ref=f"PAY-{210+i}"))
     for name,offset in [("Review overdue invoices",0),("Match the bank statement",2),("Check supplier bills",4)]:
         ctx.event("Task",when(-offset),dict(name=name,owner=""))
+    from .staff import create_or_update, record
+    for n,first,last,job,department,basis,rate in [(1,"Jamie","Chen","Coordinator","Operations","Hourly","24.50"),
+                                                  (2,"Morgan","Roy","Team lead","Sales","Salary","62400")]:
+        ident=create_or_update(ctx,dict(first=first,last=last,job=job,department=department,code=f"EMP-{n:03}",
+           status="Active",category="Full-time",hire=when(150),region=region,rate=rate,otRate="40",basis=basis,
+           cycle="Biweekly",method="Direct deposit",standard="40",vacationCredit="3",sickCredit="1",
+           openingVacation="24",openingSick="8",email=first.lower()+"@example.com",costCentre=department,
+           location="Main office",notes="Fictional practice employee",provider="Demo register",federalForm=when(150)))
+        if n==1:
+            t=record(ctx,dict(action="hours",id=ident,day=when(2),regular="7.50",overtime="1",tag="Main"))
+            record(ctx,dict(action="timeDecision",id=t,decision="Approved",note="Sample time"))
+            record(ctx,dict(action="hours",id=ident,day=when(1),regular="8",tag="Main"))
     return {"book":ctx.id}
 

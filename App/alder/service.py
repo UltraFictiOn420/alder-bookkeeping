@@ -50,17 +50,32 @@ def dispatch(db, uid, p):
     require(re.fullmatch(r"[a-zA-Z0-9_-]{12,80}",key), "Supply a unique request identifier.")
     book = 0 if action in ("create","practice") else number(p.get("book"))
     c = Book(db,uid,book) if book else None
+    from . import staff,commerce,plans
     if c:
         c.write()
+        if action in staff.ACTIONS or action in ("personnelFile","payroll","remit"):
+            staff.check(c)
     signature = digest(pack({k:v for k,v in p.items() if k!="password"}).encode())
     existing = db.execute("SELECT * FROM receipts WHERE actor=? AND book=? AND request=?",(uid,book,key)).fetchone()
     if existing:
         require(existing["digest"]==signature,"This request ID was already used for different information.",409)
         return json.loads(existing["result"])
+    if c and "eventRevision" in p:
+        latest=db.execute("SELECT coalesce(max(id),0) FROM events WHERE book=?",(c.id,)).fetchone()[0]
+        require(p["eventRevision"]==latest,"A source record changed. Check your inputs and review again.",409)
     if c and "revision" in p:
         revision=db.execute("SELECT coalesce(max(id),0) FROM journals WHERE book=?",(c.id,)).fetchone()[0]
         require(p["revision"]==revision, "This ledger changed. Review the transaction again.",409)
-    if action=="create":
+    if action in staff.ACTIONS:
+        result=staff.dispatch(c,p)
+        if not p.get("_server_preview"):
+            result.pop("details",None)
+            result.pop("summary",None)
+    elif action in plans.ACTIONS:
+        result=plans.dispatch(c,p)
+    elif action in commerce.ACTIONS:
+        result=commerce.dispatch(c,p)
+    elif action=="create":
         result = {"book":new_book(db,uid,p).id}
     elif action in ("yearclose","advance","taxpayment"):
         from .closing import fiscal_close,advance,tax_settlement
@@ -80,7 +95,7 @@ def dispatch(db, uid, p):
     elif action in ("payroll","remit","receive","consume","asset","depreciate","borrow","repay","budget"):
         from .operations import operate
         result = operate(c,p)
-    elif action in ("task","complete","review","upload"):
+    elif action in ("task","complete","review","upload","personnelFile"):
         from .workflow import workflow
         result = workflow(c,p)
     else:

@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 15 December 2026 from Alder Books 0.1.0. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
+Windows x64 local evaluation edition, prepared 17 December 2026 from Alder Bookkeeping 0.2.0. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
 
 ## Runtime
 

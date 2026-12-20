@@ -32,7 +32,7 @@ def api(db,p,token,cookies,port):
         new_token=login(db,p,action=="setup")
         cookies.append(("Set-Cookie",f"alder{port}={new_token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800"))
         return {"ok":True}
-    read=action in ("session","state","preview","download","combine")
+    read=action in ("session","state","preview","download","combine","workbook")
     with transaction(db,not read):
         user=current(db,token)
         if action=="session":
@@ -52,6 +52,9 @@ def api(db,p,token,cookies,port):
             return security(db,uid,p)
         if read:
             c=Book(db,uid,p.get("book"))
+            if action=="workbook":
+                from .workbook import export
+                return export(c,p)
             if action=="combine":
                 from .closing import combine
                 return combine(c,p)
@@ -68,12 +71,13 @@ def api(db,p,token,cookies,port):
             payload=p.get("command")
             require(isinstance(payload,dict) and payload.get("action") in
                     ("journal","issue","settle","reverse","credit","asset","depreciate","payroll","remit",
-                     "receive","consume","borrow","repay","yearclose","advance","taxpayment"),"Choose a posting to preview.")
+                     "receive","consume","borrow","repay","yearclose","advance","taxpayment","payRun","cancelRun","transfer","postPlan"),"Choose a posting to preview.")
             c=Book(db,uid,payload.get("book"))
             c.write()
             prior=db.execute("SELECT coalesce(max(id),0) FROM journals WHERE book=?",(c.id,)).fetchone()[0]
+            event_revision=db.execute("SELECT coalesce(max(id),0) FROM events WHERE book=?",(c.id,)).fetchone()[0]
             db.execute("SAVEPOINT preview")
-            preview_result=dispatch(db,uid,payload)
+            preview_result=dispatch(db,uid,{**payload,"_server_preview":True})
             lines=[dict(row) for row in db.execute("""SELECT j.day,j.memo,l.code,l.amount,a.name FROM journals j
                        JOIN lines l ON l.journal=j.id JOIN accounts a ON a.book=l.book AND a.code=l.code
                        WHERE j.book=? AND j.id>? ORDER BY l.id""",(c.id,prior))]
@@ -87,7 +91,8 @@ def api(db,p,token,cookies,port):
             db.execute("ROLLBACK TO preview")
             db.execute("RELEASE preview")
             require(lines,"Request already posted. Reload your ledger.")
-            return {"lines":lines,"revision":prior,"otherLines":other_lines}
+            return {"lines":lines,"revision":prior,"eventRevision":event_revision,"otherLines":other_lines,
+                    "summary":preview_result.get("summary"),"details":preview_result.get("details")}
         return dispatch(db,uid,p)
 
 

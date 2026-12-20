@@ -100,6 +100,9 @@ def membership(c, p):
         target = row["id"]
         require(not p.get("password"),"This login exists. Leave the initial password blank to grant access.")
     require(target != c.user,"The owner's own grant cannot be changed here.")
+    from .staff import grant,permitted
+    if permitted(c,target):
+        grant(c,target,False)
     c.db.execute("DELETE FROM members WHERE actor=? AND book=?",(target,c.id))
     if role!="Remove":
         c.db.execute("INSERT INTO members VALUES(?,?,?)",(c.id,target,role))

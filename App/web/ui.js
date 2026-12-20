@@ -65,7 +65,7 @@ export function error(e){
 export function modal(title,body,wide=false){
  const el=$('#dialog')
  el.className=wide?'wide':''
- el.innerHTML=`<div class="dialoghead"><h2 id="dialogtitle">${h(title)}</h2>${square('close','X','Close')}</div><div class="error" role="alert" hidden></div>${body}`
+ el.innerHTML=`<div class="dialoghead"><h2 id="dialogtitle">${h(title)}</h2><div class="row">${body.includes('<form data-action')?btn('tips','Field help','CircleHelp','link'):''}${square('close','X','Close')}</div></div><div class="error" role="alert" hidden></div>${body}`
  if(!el.open)el.showModal()
  el.scrollTop=0
 }

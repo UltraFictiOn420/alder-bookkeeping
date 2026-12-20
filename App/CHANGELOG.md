@@ -1,5 +1,26 @@
 # Change history
 
+## 0.2.0 · 17 December 2026
+
+Built from the 15 December 2026 portable release. Schema 1 remains unchanged. Use a separate verified backup in a freshly extracted folder. Keep the previous application and original database. Older versions do not understand the added records.
+
+- Employee files, versioned pay terms, private attachments, notes, time decisions, signed leave changes and individual payroll. Company owners control employee permission for bookkeepers and reviewers.
+- Pay-run previews, approval checks, immutable pay detail, pay statements, reversals under limited conditions and new employee reports. Existing group journals stay separate.
+- Global local search across available record types and guides. F1 field guidance and in-app destinations. The printed handbook combines both countries.
+- Versioned contact details and statements, quotes, sales and purchase orders, full conversion, itemized invoices, bills and expenses, discounts, account allocation and transfers with fees.
+- Fixed-input draft and recurring templates. Each occurrence needs manual posting. Scheduling supports month-end dates, skip and stop.
+- Additional reports, CSV and macro-free XLSX exports, including role-checked full workbooks.
+
+### Evaluation boundary
+
+The portable release remains intended for fictional records. An employee file is a working profile and only accepts four-digit endings in government and bank reference fields. No full payroll onboarding, tax calculation engine for wages, automatic deductions, remittance submissions, bank transfers, benefit administration, ROE, T4, W-2, direct deposit, live feeds, full consolidation or automatic statutory updates. The tax centre applies approved combinations on one exclusive base, with one treatment per document. Payroll runs support up to 40 individuals and use explicitly supplied deduction and employer amounts. Salary uses fixed cycle divisors. Proration and split rates need reviewed adjustments.
+
+Search is local to permitted company data. It excludes file contents, authentication secrets and employee ID endings. Report rows use the active dates. The offline database, attachments, backups and exports are unencrypted. General ledger amounts and dimensions remain visible to company users. Use neutral codes for payroll dimensions. Keep the device private and retain separate backups. No production, compliance or security certification is claimed.
+
+### Test coverage
+
+Run the isolated unit suite as documented in PORTABLE.md. The tests cover transactional posting, permissions, reversals, workbooks, item rounding, schedule dates and company isolation. tests/upgrade.py accepts a trusted 0.1 portable ZIP and a trusted 0.2 ZIP, using temporary copies only. The browser test covers a sample company, employee and pay statement, help, search, invoice conversion, contact changes, transfer, recurring journal, workbook export and a narrow layout. See PORTABLE.md for device test limits.
+
 ## 0.1.0 · 14 December 2026
 
 Initial local evaluation release. Schema 1. Adds the scoped journal kernel, immutable source events, practice and client ledgers, workflow review, dated reports, manual tax versions, operations schedules, CSV imports, snapshots and tests. See docs/14-register.md for the supported subset and remaining work. No prior version or public deployment exists.
