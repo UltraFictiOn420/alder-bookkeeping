@@ -1,5 +1,7 @@
 # Improvement plan for Alder 0.3.3
 
+Historical snapshot. See the [current 1.0 checklist](RELEASE-CHECKLIST.md) for the 0.4.0 evidence and next phase.
+
 20 December 2026 · 48 findings · **16 delivered**, **14 partial**, **18 planned**
 
 Results describe specific tested cases. A partial item has both a working safeguard and an outstanding task. A planned item describes a future acceptance test.

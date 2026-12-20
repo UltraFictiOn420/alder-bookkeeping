@@ -190,14 +190,20 @@ def instruments(c):
             for r in projection(c,events,True)["register"] if r["bankLine"]]
 
 
-def statement_number(row,known):
+def statement_numbers(row,known):
+    """Check both sources. A matching memo must not hide a conflicting reference."""
     import re
-    d=row["data"]
-    ref=d.get("reference",row["ref"]).split("/",1)[-1].strip()
-    found=re.search(r"\b(?:cheque|check|chq|ck)\s*(?:no\.?)?\s*#?\s*(\d{1,9})\b",d["memo"]+" "+ref,re.I)
-    if found: return int(found[1])
-    if d["amount"]<0 and ref.isascii() and ref.isdigit() and int(ref) in known: return int(ref)
-    return None
+    data=row["data"]
+    if data["amount"]>=0:
+        return []
+    ref=data.get("reference",row["ref"]).split("/",1)[-1].strip()
+    serials=[]
+    pattern=r"\b(?:cheque|check|chq|ck)[\s-]*(?:no\.?)?[\s#:-]*(\d{1,9})\b"
+    for value in (data["memo"].strip(),ref):
+        serials.extend(int(v) for v in re.findall(pattern,value,re.I|re.ASCII))
+        if re.fullmatch(r"[0-9]{1,9}",value) and int(value) in known:
+            serials.append(int(value))
+    return list(dict.fromkeys(s for s in serials if s))
 
 
 def record_clearances(c,checked,closing,end):

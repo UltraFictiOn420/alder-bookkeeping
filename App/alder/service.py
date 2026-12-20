@@ -124,7 +124,7 @@ def dispatch(db, uid, p):
     elif action in ("payroll","remit","receive","consume","asset","depreciate","borrow","repay","budget"):
         from .operations import operate
         result = operate(c,p)
-    elif action in ("task","complete","review","upload","personnelFile"):
+    elif action in ("task","complete","review","upload","purchaseReceipt","personnelFile"):
         from .workflow import workflow
         result = workflow(c,p)
     else:

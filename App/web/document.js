@@ -10,6 +10,11 @@ export function documentView(key){
  const related=allRelated.filter(x=>x.day<=through).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)
  const open=expense?0n:BigInt(d.gross)-totals(related,x=>x.data.original)
  const cur=x=>cash(x,d.currency),title=e.kind+' '+e.ref
+ const purchase=['Bill','Expense'].includes(e.kind)
+ const attachments=purchase?evt('File').filter(f=>f.journal===e.journal):[]
+ const decision=d.distinctPurchase
+ const original=decision?eventBy(decision.source):null
+ const linked=purchase?evt('Bill').concat(evt('Expense')).filter(x=>x.data.distinctPurchase?.reviewed?.includes(e.id)||x.data.distinctPurchase?.source===e.id):[]
  const change=(label,inside,now)=>btn('document',label,'','outline small',[id,+inside,+now].join('|'))
  const tools=`<div class="spread noPrint docTools">${badge(external?'Customer copy':'Internal copy',external?'green':'gold')}
  ${e.kind==='Invoice'?change(external?'Internal copy':'Customer copy',external,current==='1'):''}
@@ -30,6 +35,10 @@ export function documentView(key){
  ${external?'':`<tr><td colspan="5">${lineLink(e.journal)} · ${h(d.treatment.treatment)} · ${h(d.treatment.evidence)}
  ${d.currency!==b.currency?`<p>Functional value ${cash(d.carrying)} ${b.currency} at ${h(d.rate)} · ${h(d.quote)}</p>`:''}</td></tr>`}
  </tbody></table></div></div>
+ ${purchase?`<section class="evidencePanel noPrint"><div class="spread"><h3>Purchase evidence</h3>${can()?btn('purchaseReceipt','Attach receipt','Paperclip','outline small',e.id):''}</div>
+ ${attachments.length?attachments.map(f=>btn('download',f.data.name+' · v'+f.data.version,'Paperclip','link',f.id)).join(''):'<p class="caption">No files attached to J'+e.journal+'.</p>'}
+ ${original?'<p>Separate purchase from '+docLink(original)+' · '+h(decision.reason)+'</p>':''}
+ ${linked.map(x=>'<p>Reviewed separately · '+docLink(x)+' · '+h(x.data.distinctPurchase.reason)+'</p>').join('')}</section>`:''}
  ${can()&&!sameBalance&&open>0n?'<div class="noPrint">'+note('Check later activity and select the latest report date before recording a payment.')+'</div>':''}
  <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&sameBalance&&open>0n&&!allRelated.length?btn('credit','Full credit','','outline',id):''}
  ${laterButton(id,through)}${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)

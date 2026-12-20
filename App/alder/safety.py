@@ -38,6 +38,10 @@ def catch_up(c,p):
     pending=[x for x in charges(c,c.events(),p.get("through") and day(p["through"]) or when) if x["id"]==a["id"]]
     require(pending and pending[-1]["due"]<=when and str(pending[0]["index"])==str(p.get("index")),
             "The schedule changed or the selected month has not ended. Review the schedule again.",409)
+    if pending[0]["locked"]:
+        limit=date.fromisoformat(lock)+timedelta(days=1)
+        require(when[:7]==limit.isoformat()[:7],
+                "Use the first open month after the lock so later charges stay in order.")
     for x in pending:
         effective=max(x["due"],when if x["locked"] else x["due"])
         require(effective>lock,"Choose an open posting date.")
@@ -112,13 +116,16 @@ def bind(c,summary,events,mode):
             if e["kind"] not in ("Payment","Credit","Pay detail","Payroll","Depreciation","Repayment") or e["day"]<=end:
                 ids.add(e["id"])
     included=[x for x in events if x["id"] in ids]
+    if c.info["role"]=="Owner":
+        summary["recent"]=[dict(x) for x in reversed(js[-5:])]
     summary.update(mode=mode,lastJournal=js[-1]["id"] if js else 0,journalCount=len(js))
     summary["reviewKey"]=digest(pack([c.id,c.user,summary,js,included]).encode())
 
 
 def sign(c,check,p):
     token=p.get("reviewKey")
-    if token is not None and token!=check["reviewKey"]:
+    require(token, "Review the cutoff before signing off.", 409)
+    if token!=check["reviewKey"]:
         from .core import Problem
         last=int(p["lastJournal"]) if str(p.get("lastJournal","")).isdigit() and len(str(p["lastJournal"]))<=15 else 0
         new=rows(c.db,"""SELECT j.id,j.kind,j.day,sum(CASE WHEN l.amount>0 THEN l.amount ELSE 0 END) AS amount
@@ -131,5 +138,5 @@ def sign(c,check,p):
     require(not check["plans"],"Review and post or explicitly skip due recurring plans first.")
     require(not check["duplicates"],"Duplicate supplier bills detected in this copy. Review the original backup before closing.")
     c.event("Closing review",check["cutoff"],dict(mode=check["mode"],revision=check["reviewKey"],
-            journals=check["journalCount"],lastJournal=check["lastJournal"],years=check["years"],
+            journals=check["journalCount"],reviewer=c.user,lastJournal=check["lastJournal"],years=check["years"],
             budgets=[e["id"] for e in c.events("Budget") if e["day"]<=check["cutoff"]]))

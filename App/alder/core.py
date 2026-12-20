@@ -98,18 +98,32 @@ def init(path):
     db = db_open(path)
     try:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 0:
-            db.executescript(Path(__file__).with_name("migrations").joinpath("001.sql").read_text(encoding="utf8"))
-        elif version == 1:
+        if version not in (0, 1, 2, 3):
+            raise Problem("Unknown database version. Use the matching Alder release.")
+        if version == 3:
+            return
+        if version:
             from run import copy_checked
             import secrets
-            old=Path(path)
-            backup=old.with_name("Before-Alder-033-"+secrets.token_hex(5)+".sqlite3")
-            copy_checked(old,backup,legacy=True)
-        elif version != 2:
-            raise Problem("Unknown database version. Use the matching Alder release.")
-        if version<2:
-            db.executescript(Path(__file__).with_name("migrations").joinpath("002.sql").read_text(encoding="utf8"))
+            old = Path(path)
+            backup = old.with_name("Before-Alder-040-"+secrets.token_hex(5)+".sqlite3")
+            copy_checked(old, backup, legacy=True)
+        else:
+            require(not db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone(),
+                    "This is not an empty or recognized Alder ledger. Restore a verified copy.")
+        # Upgrade all pending versions together. A failure leaves the previous format intact.
+        scripts = []
+        for num in range(version+1, 4):
+            sql = Path(__file__).with_name("migrations").joinpath(f"{num:03}.sql").read_text(encoding="utf8")
+            first = sql.index("BEGIN IMMEDIATE;") + len("BEGIN IMMEDIATE;")
+            scripts.append(sql[first:sql.rindex("COMMIT;")])
+        db.executescript("BEGIN IMMEDIATE;\n" + "\n".join(scripts))
+        from run import verify
+        verify(db)
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
     finally:
         db.close()
 
@@ -198,7 +212,7 @@ class Book:
         event = self.db.execute("""INSERT INTO events(book,kind,day,ref,journal,parent,data,actor,stamp)
                                 VALUES(?,?,?,?,?,?,?,?,?)""",
                                 (self.id, kind, day(when), ref, journal, parent, pack(data), self.user, now())).lastrowid
-        display=data.get("supplierRef",ref) if kind=="Bill" else ref
+        display=data.get("supplierRef",ref) if kind in ("Bill","Expense") else ref
         self.audit(kind, f"#{event} {display or ''}" + (f" · J{journal}" if journal else ""))
         return event
 
@@ -271,6 +285,6 @@ class Book:
 
 def unpack(row):
     item={**row,"data":json.loads(row["data"])}
-    if item["kind"]=="Bill" and "supplierRef" in item["data"]:
+    if item["kind"] in ("Bill","Expense") and "supplierRef" in item["data"]:
         item["ref"]=item["data"]["supplierRef"]
     return item

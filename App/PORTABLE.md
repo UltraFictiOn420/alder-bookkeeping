@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.3.3. This folder contains the application source. The ledger schema is version 2. Opening an older copy first creates a verified, separate format 1 backup beside it. The conversion preserves original matches and assigns a file identity. Earlier releases refuse the new format. There is no new claim of professional, tax, payroll or security readiness.
+Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.4.0. This folder contains the application source. The ledger uses format 3. Opening a format 1 or 2 copy first creates a verified, separate checkpoint beside it. The conversion preserves old matches and existing file identities and adds receipt checks. A failed migration rolls back the schema changes. Earlier releases refuse the new format. There is no new claim of professional, tax, payroll or security readiness.
 
 ## Runtime
 
@@ -45,7 +45,7 @@ The application source includes all local changes in portable.py, the launcher, 
 
 ## Maintenance release verification
 
-The ledger stays at schema version 1. The first saved unfinished document creates an additional table for work in progress keyed by company, user and draft. The company database and all drafts travel together. Keep the old installation and a backup separate. Earlier applications do not understand the newer payroll and draft behaviour.
+The current format is 3. The first saved unfinished document creates an additional table for work in progress keyed by company, user and draft. The company database and all drafts travel together. Keep the old installation and a backup separate. Earlier applications do not understand the newer payroll and draft behaviour.
 
 The folder tests/regression includes the eight scenarios first reproduced against 0.3.0 and additional browser, restart, keyboard and multi-page PDF checks. In a disposable developer copy from the App directory, with a developer Python, pypdf, Node, Playwright and Chrome available, use these commands.
 
@@ -54,10 +54,13 @@ python -B tests\regression\check.py . --browser
 python -B tests\regression\extended.py
 python -B tests\regression\controls.py
 python -B tests\regression\journey.py
-python -B tests\upgrade_current.py ZIP_031 ZIP_032 ZIP_033
+python -B tests\regression\phase_a.py
+python -B tests\regression\five_years.py
+python -B tests\upgrade_040.py ZIP_033 ZIP_040
+python -B tests\upgrade_current.py ZIP_031 ZIP_032 ZIP_040
 python -B tests\upgrade.py PATH_TO_OLD_ZIP PATH_TO_NEW_ZIP
 ~~~
 
 These dependencies are solely for development testing. The portable application uses its own runtime. The full application licence is in COPYING. The source for that text is the SPDX license-list-data file text/AGPL-3.0-or-later.txt. Third-party components keep their own terms.
 
-The 0.3.3 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.
+The 0.4.0 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.

@@ -27,11 +27,18 @@ def workflow(c,p):
         require(re.fullmatch(r"[\w .()-]+\.(?:pdf|png|jpg|jpeg)",name,re.I),"Use a simple PDF, PNG or JPEG filename.")
         encoded = p.get("bytes")
         require(isinstance(encoded,str) and len(encoded)<5700000, "Select a file up to 4 MiB.")
-        blob = base64.b64decode(encoded,validate=True)
+        try:
+            blob = base64.b64decode(encoded,validate=True)
+        except ValueError:
+            require(False,"Cannot read this file. Pick the original receipt and try again.")
         ext = name.rsplit(".",1)[1].lower()
         require(len(blob)<=4194304 and blob.startswith({"png":b"\x89PNG\r\n\x1a\n","jpg":b"\xff\xd8\xff","jpeg":b"\xff\xd8\xff","pdf":b"%PDF-"}[ext]),
                 "The extension and file signature must agree. Maximum size is 4 MiB.")
-        if action=="personnelFile":
+        if action=="purchaseReceipt":
+            from .purchases import link_receipt
+            purchase=link_receipt(c,p,blob)
+            j,parent,kind=purchase["journal"],purchase["id"],"File"
+        elif action=="personnelFile":
             from .staff import check
             check(c)
             parent=c.get(p.get("id"),"Employee")["id"]
@@ -40,9 +47,17 @@ def workflow(c,p):
             parent,kind=None,"File"
             j=number(p.get("journal"))
             find(c.db,"SELECT id FROM journals WHERE book=? AND id=? AND sealed=1",c.id,j)
-        version=1+sum(e["journal"]==j and e["parent"]==parent and e["data"]["name"]==name for e in c.events(kind))
-        eid=c.event(kind,today,dict(name=name,category=field(p,"category",70),size=len(blob),sha256=digest(blob),version=version),journal=j,parent=parent)
+        version=1+sum(e["journal"]==j and (j is not None or e["parent"]==parent)
+                      and e["data"]["name"]==name for e in c.events(kind))
+        category="Receipt" if action=="purchaseReceipt" else field(p,"category",70)
+        data=dict(name=name,category=category,size=len(blob),sha256=digest(blob),version=version)
+        if action=="purchaseReceipt":
+            data.update(document=parent,purchaseRef=purchase["ref"],resolvedDraft=bool(p.get("workId")))
+        eid=c.event(kind,today,data,journal=j,parent=parent)
         c.db.execute("INSERT INTO files VALUES(?,?)",(eid,blob))
+        if action=="purchaseReceipt":
+            c.audit("Receipt linked",f"{purchase['kind']} {purchase['ref']} · J{j} · file #{eid} · no posting")
+            return {"event":eid,"document":parent,"journal":j}
     return {"event":eid}
 
 

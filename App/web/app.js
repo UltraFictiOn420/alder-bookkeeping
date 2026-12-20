@@ -4,7 +4,7 @@ import {chooseCompany,step} from './study.js'
 import {fixShift,chargeSheet} from './guard.js'
 import {protect,resumeWork,storeWork,askRemoval,workKey,reviewCell,decisions} from './work.js'
 import {closeForm,inspectClose,reviewBank,recoverTime,advanceForm} from './guard.js'
-import {laterActivity,duplicateBill,eligible} from './settlement.js'
+import {laterActivity,duplicateBill,eligible,receiptForm} from './settlement.js'
 import {documentView} from './document.js'
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
@@ -139,7 +139,10 @@ async function action(a,v,el){
  case 'saveIdentity':await saveIdentity();break
  case 'compareIdentity':await compareIdentity();break
  case 'pickLines':pickLines(v);break
- case 'attachPurchase':await storeWork(null,reload);await openForm('upload',v);break
+ case 'attachPurchase':{
+  const saved=await storeWork(null,reload)
+  receiptForm(v,saved);break}
+ case 'purchaseReceipt':receiptForm(v);break
  case 'bankReview':reviewBank(v);break
  case 'goBank':S.bank=v;S.bankRecovery=false;go('Banking');break
  case 'toggleRecovery':S.bankRecovery=!S.bankRecovery;render();break
@@ -241,13 +244,16 @@ async function commit(p,notify=true){
  if(p.action==='order')commerceAction('orderView',result.event)
  if(p.action==='changeContact')commerceAction('contactView',p.id)
  if(p.action==='issue'&&p.order)documentView(result.event)
+ if(p.action==='purchaseReceipt'){
+  documentView(result.document);toast('Receipt attached to J'+result.journal+' · no new posting');return
+ }
  if(p.action==='fieldExercise'){toast(result.correct?'Correct. Your result is in Practice.':'Check the hint and try again.');return}
  if(notify)toast(['import','journalImport'].includes(p.action)?p.action==='import'?result.sourceRows+' rows · '+result.added+' added · '+result.duplicates+' duplicates · '+result.excluded+' excluded':result.added+' records imported':result.signedOut?'Sign in again to continue.':'Saved successfully')
 }
 async function submit(el){
  const a=el.dataset.action,fields=await values(el)
  if(a==='reviewCutoff')return inspectClose(fields)
- if(a==='issue'&&duplicateBill(el,fields))return
+ if(a==='issue'&&await duplicateBill(el,fields))return
  if(a==='rateImport')return importTable(el)
  craInput(el,fields);chequeInput(el,fields)
  if(['login','setup'].includes(a)){

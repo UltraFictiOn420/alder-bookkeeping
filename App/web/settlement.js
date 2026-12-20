@@ -35,26 +35,59 @@ export function laterActivity(id){
  table(['Date','Type','Reference','#Amount','Journal'],all.map(x=>[date(x.day,true),h(x.kind),h(x.ref),cash(x.data.original,currency),lineLink(x.journal)]))+
  '<footer>'+btn('document','View document','','outline',id)+btn('period','Change report dates','CalendarDays','primary')+'</footer>',true)
 }
-export function duplicateBill(el,p){
- if(p.distinct!=='yes'||!p.distinctReason?.trim())$('#billConflict')?.remove()
+// Ask the same supplier/reference check that the final posting uses. Changes in
+// another session can introduce a conflict after the form was opened.
+export async function duplicateBill(el,p){
  if(!['Bill','Expense'].includes(p.kind))return false
- const other=evt(p.kind==='Bill'?'Expense':'Bill').find(x=>x.data.contact==p.contact&&x.ref.toLowerCase()===p.ref.trim().toLowerCase())
- if(other&&!(p.distinct==='yes'&&p.distinctFrom==other.id&&p.distinctReason?.trim())){
-  const message=`<section id="billConflict" class="cutBanner warn" role="alert">${icon('Info')}<div>
-   <b>Check the same supplier reference</b><p>${h(other.data.name)} · ${other.kind} ${h(other.ref)} · ${date(other.day,true)} · ${cash(other.data.gross,other.data.currency)} · ${h(other.data.memo)}</p>
-   ${p.order?'':btn('openBill','Save draft and view existing document','','outline small',other.id)+btn('attachPurchase','Save draft and attach receipt','','outline small',other.journal)}
-   ${hidden('distinctFrom',other.id)}<label class="check"><input type="checkbox" name="distinct" value="yes">I checked both records. This is a separate purchase.</label>
-   ${input('distinctReason','Reason for keeping both','','text','data-opt maxlength="210"')}</div></section>`
-  el.insertAdjacentHTML('afterbegin',message);$('#dialog').scrollTop=0;return true
+ const {matches}=await api('purchaseReview',{kind:p.kind,contact:p.contact,ref:p.ref})
+ const ids=matches.map(x=>x.id).join(',')
+ const hard=matches.some(x=>x.blocked)
+ const previous=$('#billConflict',el)
+ if(!matches.length){
+  previous?.remove()
+  for(const k of ['distinct','distinctFrom','distinctReason','reviewedPurchases'])delete p[k]
+  return false
  }
- if(p.kind!=='Bill')return false
- const bill=evt('Bill').find(x=>x.data.contact==p.contact&&x.ref.toLowerCase()===p.ref.trim().toLowerCase())
- if(!bill)return false
- const body=`<section id="billConflict" class="cutBanner warn" role="alert">${icon('Info')}<div>
- <b>Bill ${h(bill.ref)} already exists for ${h(bill.data.name)}</b>
- <p>${date(bill.day,true)} · ${cash(bill.data.gross,bill.data.currency)} · ${h(bill.data.memo)}</p>
- ${p.order?'<p>Close this conversion to view the existing bill in Purchases. The order remains open.</p>':btn('openBill','Save my draft and open existing bill','FileText','outline small',bill.id)}</div></section>`
- el.insertAdjacentHTML('afterbegin',body)
+ if(!hard&&p.distinct==='yes'&&p.reviewedPurchases===ids&&p.distinctReason?.trim())return false
+ if(previous&&p.reviewedPurchases===ids){
+  $('#dialog').scrollTop=0
+  if(!hard){
+   const missing=p.distinct==='yes'?'distinctReason':'distinct'
+   $('[name='+missing+']',previous)?.focus()
+   error(Error(missing==='distinct'?'Confirm this is a separate purchase or attach the receipt instead.':'Enter a reason for recording a second purchase.'))
+  }else previous.focus()
+  return true
+ }
+ previous?.remove()
+ const cards=matches.map(x=>`<div class="priorPurchase">
+ <div class="spread"><strong>${h(x.kind)} ${h(x.ref)} · J${x.journal}</strong><b>${cash(x.amount,x.currency)} ${h(x.currency)}</b></div>
+ <p>${h(x.supplier)} · ${date(x.day,true)} · ${x.kind==='Expense'?'Paid expense':x.due?'Outstanding '+cash(x.due,x.currency):'Settled'}<br>${h(x.memo)}</p>
+ ${p.order?'':`<div class="row">${btn('attachPurchase','Attach receipt instead','Paperclip','primary small',x.id)}${btn('openBill','Save draft and view document','','outline small',x.id)}</div>`}
+ </div>`).join('')
+ el.insertAdjacentHTML('afterbegin',`<section id="billConflict" class="purchaseCheck" role="alert" tabindex="-1">
+ <h3>Check the supplier reference</h3><p>${hard?'This document number already exists. You cannot post it twice.':'These references match when spacing, punctuation and case are ignored. Compare the records before posting.'}</p>
+ ${cards}${hidden('reviewedPurchases',ids)}
+ <p class="caption">${p.order?'Close the conversion to view the purchase. The order remains open.':'Attaching a receipt saves this draft first. No new expense or payment will be posted.'}</p>
+ ${hard?'':`${hidden('distinctFrom',matches[0].id)}<label class="check"><input type="checkbox" name="distinct" value="yes">I checked these records. This is a separate purchase.</label>
+ ${input('distinctReason','Reason for keeping both','','text','data-opt maxlength="210"')}`}
+ </section>`)
+ $('#billConflict').focus()
  $('#dialog').scrollTop=0
  return true
 }
+
+export function receiptForm(id,work){
+ const e=eventBy(id)
+ if(!e||!['Bill','Expense'].includes(e.kind))throw Error('Reopen the purchase before attaching evidence.')
+ const d=e.data
+ const last=e.kind==='Expense'?0n:BigInt(d.gross)-totals(activity(id),x=>x.data.original)
+ form('purchaseReceipt','Attach receipt to '+e.kind.toLowerCase()+' '+e.ref,
+  hidden('id',e.id)+(work?hidden('workId',work.workId)+hidden('workRevision',work.workRevision):'')+
+  full(`<div class="priorPurchase"><div class="spread"><b>${h(d.name)}</b><strong>${cash(d.gross,d.currency)} ${h(d.currency)}</strong></div>
+  <p>J${e.journal} · ${date(e.day,true)} · ${e.kind==='Expense'?'Paid expense':last?'Still due '+cash(last,d.currency):'Settled'}<br>${h(d.memo)}</p></div>`)+
+  full(note('This only adds evidence. Cash, costs and supplier balances stay the same.'+(work?' The draft stays in Purchases if you cancel or the upload fails.':'')))+
+  full('<label>Receipt · PDF, JPEG or PNG up to 4 MiB<input id="evidence" type="file" required accept=".pdf,.jpg,.jpeg,.png"></label>')+
+  full(`<label class="check"><input type="checkbox" name="confirmed" value="yes" required>${work?'This is the same purchase. Attach the receipt and close this draft.':'I checked the supplier and document. This receipt belongs here.'}</label>`),
+  work?'Attach and close draft':'Attach receipt')
+}
+

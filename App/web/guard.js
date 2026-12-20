@@ -20,6 +20,8 @@ export async function inspectClose(p){
  (x.timeCount?'<h3>Payroll review required</h3>'+(x.time.length?table(['Employee','Work date','#Hours','Responsible',''],x.time.map(t=>[h(t.employee),date(t.day,true),minor(t.hours),'Payroll reviewer',small(t.locked?'recoverTime':'timeDecision',t.locked?'Recover time':'Review hours',t.id)])):note('Ask an authorized payroll reviewer to resolve these hours.')):'')+
  (x.bankCount?'<h3>Statement matching required</h3><p>Match in Banking. Ask an owner or reviewer to investigate held or duplicate rows.</p>'+table(['Account','Date','Reference','#Amount',''],x.bank.map(r=>[h(r.bank),date(r.day,true),h(r.ref),cash(r.amount),small('goBank','Open statement',r.bank)])):'')+
  extraReview(x)+
+ (x.recent?.length?'<details class="folder" open><summary>Latest entries through cutoff · '+x.journalCount+' total</summary>'+
+ table(['Journal','Type','Date','#Debits'],x.recent.map(r=>['J'+r.id,h(r.kind),date(r.day,true),cash(r.amount)]))+'</details>':'')+
  (x.tasks.length?'<h3>Open tasks</h3>'+table(['Due','Task','Owner'],x.tasks.map(t=>[date(t.day,true),h(t.name),h(t.owner||'Unassigned')])):'')+
  (x.reviews.length?'<details class="folder"><summary>Unreviewed journals by author</summary>'+table(['Author','#Journals'],x.reviews.map(r=>[h(r.author),r.n]))+'</details>':'')
  const title=(year?'Year-end':'Lock review')+' · '+date(x.cutoff,true)

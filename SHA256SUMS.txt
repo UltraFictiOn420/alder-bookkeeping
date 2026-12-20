@@ -1,3 +1,2 @@
-0b6d56b583ef6bfb0326d14d15d557ed89445309e32a83252bb34210b69cac17  Alder-Bookkeeping-0.3.3-Plan-and-Test-Results.pdf
-2ef0aa063932944568c5ae4e677d43a1d62c3923173c97a746f1881cc8d4bf07  Alder-Bookkeeping-0.3.3-Portable-Windows-x64.zip
-ff6d5c04f3b4cacb647cedc7b0d3657c0623765213091052b3404418209388b0  Alder-Bookkeeping-Guide-0.3.3.html
+c060b16f35267041cc21802479ec0f7827df8e2994608441d49610b35f8e2226  Alder-Bookkeeping-0.4.0-Portable-Windows-x64.zip
+426f5619e5e97411a5a9c9f704defdf9ea77962a2be10cfc7f530272f0c179b5  Alder-Bookkeeping-Guide-0.4.0.html

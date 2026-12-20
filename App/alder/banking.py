@@ -102,7 +102,7 @@ def banking(c,p):
     checked = []
     byrow={}
     approved=[]
-    from .cheques import instruments,statement_number
+    from .cheques import instruments,statement_numbers
     labels=instruments(c)
     references={x["serial"] for x in labels if x["bank"]==bank}
     active={x["line"]:x["serial"] for x in labels if x["bank"]==bank and x["active"]}
@@ -114,12 +114,14 @@ def banking(c,p):
         require(row["data"]["bank"]==line["code"]==bank and max(row["day"],line["day"])<=end,
                 "Match a line in this account dated through the statement end.")
         require((line["amount"]>0)==(row["data"]["amount"]>0),"Group movements of the same sign only.")
-        named=statement_number(row,references)
-        if named and named!=active.get(line["id"]):
-            c.allow("Owner","Reviewer")
+        numbers=statement_numbers(row,references)
+        named=next((n for n in numbers if n!=active.get(line["id"])),None)
+        if named:
+            require(c.info["role"] in ("Owner","Reviewer"),
+                    f"Cheque {named} conflicts with the register. Refer this row to the owner or reviewer.",403)
             require(pair.get("verified")=="yes" and str(pair.get("serial",""))==str(active.get(line["id"],"")),
                     f"Statement names cheque {named}. Verify the conflicting number and record evidence before matching.",409)
-            approved.append(dict(row=row["id"],line=line["id"],named=named,selected=active.get(line["id"]),reason=field(pair,"reason",220)))
+            approved.append(dict(row=row["id"],line=line["id"],named=named,statementNumbers=numbers,selected=active.get(line["id"]),reason=field(pair,"reason",220)))
         item=byrow.setdefault(row["id"],dict(total=0,amount=row["data"]["amount"],fee=0,day=row["day"],parts=0))
         item["total"]+=line["amount"]
         item["parts"]+=1

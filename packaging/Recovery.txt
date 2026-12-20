@@ -1,8 +1,8 @@
 BACKUPS AND RECOVERY
 
-Version 0.3.3 uses database format 2. Earlier applications will reject
-upgraded copies. First launch of a format 1 copy preserves a verified
-Before-Alder-033 snapshot beside it. Keep that snapshot and the source
+Version 0.4.0 uses database format 3. Earlier software will refuse this
+format. When you open a format 1 or 2 copy, Alder saves a verified
+Before-Alder-040 snapshot beside it. Keep that snapshot and the source
 folder. All of these files are unencrypted and can include every company.
 Never give a multi-company backup to an individual client.
 
@@ -24,8 +24,7 @@ Recover into a fresh copy so the original remains available.
 5. Check the most recent entries, trial balance and a sample attachment.
    Keep the original until you have confirmed the new copy.
 
-The original local edition used the same schema. To bring test records
-across, make a verified backup with its documented --backup command, then
+To bring test records from the original local edition, make a verified backup with its documented --backup command, then
 use steps 2 through 5. A backup replaces a whole database in a new folder.
 It does not merge individual transactions.
 

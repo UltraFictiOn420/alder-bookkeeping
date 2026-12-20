@@ -23,7 +23,7 @@ function collect(el){
   return {kind:'Journal',items,fields,...keyOf(el)}
  }
  delete fields.kind
- for(const k of ['distinct','distinctFrom','distinctReason'])delete fields[k]
+ for(const k of ['distinct','distinctFrom','distinctReason','reviewedPurchases'])delete fields[k]
  const items=all('.itemrow',el).map(row=>Object.fromEntries(all('input,select',row).map(x=>[x.name,x.value])))
  for(const k of Object.keys(items[0]||{}))delete fields[k]
  return {kind,items,fields,...keyOf(el)}
@@ -74,11 +74,12 @@ export function askRemoval(id){
 export async function storeWork(id,reload){
  const el=active(),x=id?itemOf(id):null
  const payload=x?{workId:x.workId,workRevision:x.workRevision}:collect(el)
- await api(x?'discardWork':'saveWork',{...payload,request:crypto.randomUUID()})
+ const saved=await api(x?'discardWork':'saveWork',{...payload,request:crypto.randomUUID()})
  if(el)el.dataset.changed=''
  if(!x)S.page=payload.kind==='Journal'?'Accounting':payload.kind==='Invoice'?'Sales':'Purchases'
  await reload()
  toast(x?'Draft discarded':'Saved in your unfinished documents')
+ return saved
 }
 export function protect(){
  if(!changed())return false

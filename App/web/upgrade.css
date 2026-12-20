@@ -131,3 +131,17 @@ input.stockTick{width:17px;height:17px;cursor:pointer;accent-color:#166348}
 .abstory .btn.outline{color:#113f37;background:#f8fff9;border-color:#d5ecdf}.abstory .btn.outline:hover,.abstory .btn.outline:focus-visible{background:#c5efa5;color:#0b382c}.abstory .badge{color:#123f35;background:#c3efaa}.abstory .badge.gold{background:#ffefd1;color:#814114}
 .absteps .btn.link{font-weight:600}
 
+
+/* Show the destination and financial consequence before resolving a duplicate. */
+.purchaseCheck,.evidencePanel{margin:0 0 16px;padding:16px;border:1px solid #b7d7c9;border-radius:12px;background:#f6fbf8;overflow-wrap:anywhere}
+.purchaseCheck{border-color:#e6ca8b;background:#fffbf3}
+.purchaseCheck:focus{outline:2px solid #986b23;outline-offset:2px}
+.purchaseCheck h3,.evidencePanel h3{margin:0}
+.priorPurchase{border:1px solid #dce6df;border-radius:9px;background:#fff;padding:13px;overflow-wrap:anywhere}
+.priorPurchase+.priorPurchase{margin-top:10px}
+.priorPurchase p,.evidencePanel p,.purchaseCheck p{line-height:1.5;margin:7px 0 10px}
+.priorPurchase p:last-child{margin-bottom:0}
+.priorPurchase .spread,.evidencePanel .spread,.priorPurchase .row{flex-wrap:wrap;gap:8px}
+.evidencePanel .btn.link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:540px){.purchaseCheck{padding:11px}.priorPurchase .row>.btn{width:100%;min-height:38px;white-space:normal}}
+

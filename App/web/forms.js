@@ -161,7 +161,7 @@ export async function values(el){
  if(a==='account'&&p.control==='general')p.control=''
  if(a==='staffGrant')p.enabled=p.enabled==='yes'
  if(a==='payRun')staffValues(el,p)
- if(a==='upload'||a==='personnelFile'){
+ if(['upload','purchaseReceipt','personnelFile'].includes(a)){
   const file=$('#evidence').files[0]
   if(file.size>4194304)throw new Error('Choose a file up to 4 MiB.')
   p.name=file.name

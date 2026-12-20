@@ -1,5 +1,15 @@
 # Change history
 
+## 0.4.0 · 20 December 2026
+
+- Open the original purchase and attach a receipt without adding a payment or expense. A draft closes only after a successful, confirmed attachment. Cancelling, a stale edit, a repeated file or a bad upload keeps the saved work.
+- Review a supplier's similar references across bills and paid expenses, including differences in spacing, punctuation and case. Record why separate purchases are distinct and see the linked decision on both documents.
+- Require a review for every cutoff. Show recent journals, refresh after a change and recheck blockers when signing. Keep both approval records on a time correction. Keep catch-up depreciation in the first open month.
+- Check the statement memo and reference for conflicting cheque numbers. Retain the numbers, selected replacement and reviewer evidence.
+- Upgrade a verified copy of format 1 or 2 to format 3. Previous releases cannot open the new format. New constraints protect links between purchase receipts and their journals.
+- Keep this evaluation build on a trusted computer with fictional data. Books, attachments and backups remain unencrypted.
+
+
 ## 0.3.3 — 20 December 2026
 
 - Add six Alberta training companies, 30 fictional staff, six months of events, five month-end checks per company and six company questions.

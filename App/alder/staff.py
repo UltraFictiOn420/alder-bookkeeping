@@ -154,7 +154,8 @@ def record(c,p):
         require(0<sum(after.values())<=2400 and after!=before,"Enter a revised shift of up to 24 hours.")
         require(p.get("confirmed")=="yes","Verify the corrected time against the original record.")
         return c.event("Time correction",when,dict(before=before,after=after,workDay=row["day"],reason=field(p,"reason",220),
-                        staff=row["staff"],lock=c.info["locked"],prior=row.get("correction")),parent=ident)
+                        staff=row["staff"],lock=c.info["locked"],prior=row.get("correction"),decision="Approved",
+                        originalApproval=next((x["id"] for x in c.events("Time decision",ident) if x["data"]["decision"]=="Approved"),None)),parent=ident)
     if action=="withdrawTime":
         row=c.get(ident,"Time record")
         require(row["day"]>c.info["locked"],"This work date is locked.")

@@ -12,17 +12,19 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "Alder-Bookkeeping-0.3.3-Portable-Windows-x64.zip"
+NAME = "Alder-Bookkeeping-0.4.0-Portable-Windows-x64.zip"
 PREFIX = "Alder Portable/"
 FILES = json.loads((ROOT / "packaging/release-files.json").read_text(encoding="utf-8"))
-ARCHIVE = next(line.split()[0] for line in (ROOT / "SHA256SUMS.txt").read_text().splitlines()
-               if line.split()[-1] == NAME)
+def original_digest():
+    return next(line.split()[0] for line in (ROOT / "SHA256SUMS.txt").read_text().splitlines()
+                if line.split()[-1] == NAME)
+
 LAYOUT = {
     "App/LICENSE": "LICENSE", "App/COPYING": "COPYING",
     "Books/About your books.txt": "packaging/About-your-books.txt",
     "Backups/Recovery.txt": "packaging/Recovery.txt",
     "Start Here.txt": "packaging/Start-Here.txt",
-    "Alder-Bookkeeping-Guide-0.3.3.html": "docs/Alder-Bookkeeping-Guide-0.3.3.html",
+    "Alder-Bookkeeping-Guide-0.4.0.html": "docs/Alder-Bookkeeping-Guide-0.4.0.html",
     "App/Runtime/LICENSE.txt": "packaging/notices/LICENSE.txt",
     "App/Runtime/OpenSSL-Apache-2.0.txt": "packaging/notices/OpenSSL-Apache-2.0.txt",
     "App/Runtime/zlib.txt": "packaging/notices/zlib.txt",
@@ -49,13 +51,13 @@ def check_sources():
         path = source(name)
         if path is not None:
             if digest(path.read_bytes()) != expected:
-                raise ValueError(f"Source differs from 0.3.3: {path}")
+                raise ValueError(f"Source differs from 0.4.0: {path}")
             count += 1
     print(f"Verified {count} source files, templates, guide and notices.")
 
 
 def inspect_zip(path, original):
-    if original and digest(path.read_bytes()) != ARCHIVE:
+    if original and digest(path.read_bytes()) != original_digest():
         raise ValueError("Archive SHA-256 differs from the original release.")
     with zipfile.ZipFile(path) as z:
         if sorted(z.namelist()) != sorted(PREFIX + name for name in FILES):

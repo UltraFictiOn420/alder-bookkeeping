@@ -12,7 +12,7 @@ from alder.core import db_open, init, require, Problem, digest
 
 
 def verify(db, legacy=False):
-    require(db.execute("PRAGMA user_version").fetchone()[0] in ((1,2) if legacy else (2,)),"Unsupported schema. Use the matching release.")
+    require(db.execute("PRAGMA user_version").fetchone()[0] in ((1,2,3) if legacy else (3,)),"Unsupported schema. Use the matching release.")
     require(db.execute("PRAGMA integrity_check").fetchone()[0]=="ok","SQLite integrity failed.")
     require(not db.execute("PRAGMA foreign_key_check").fetchall(),"A relationship is broken.")
     require(not db.execute("""SELECT j.id FROM journals j LEFT JOIN lines l ON l.journal=j.id GROUP BY j.id

@@ -1,9 +1,14 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
 function named(x){
- const ref=(x.data.reference||x.ref).split('/').slice(1).join('/').trim()
- const m=(x.data.memo+' '+ref).match(/\b(?:cheque|check|chq|ck)\s*(?:no\.?)?\s*#?\s*(\d{1,9})\b/i)
- return m?+m[1]:x.data.amount<0&&/^\d+$/.test(ref)&&S.data.instruments.some(k=>k.bank===x.data.bank&&k.serial===+ref)?+ref:0
+ if(x.data.amount>=0)return 0
+ const ref=(x.data.reference||x.ref).replace(/^[^/]*\//,'').trim(),nums=new Set()
+ for(const v of [x.data.memo.trim(),ref]){
+  for(const m of v.matchAll(/\b(?:cheque|check|chq|ck)[\s-]*(?:no\.?)?[\s#:-]*(\d{1,9})\b/ig))if(+m[1])nums.add(+m[1])
+  if(/^\d{1,9}$/.test(v)&&S.data.instruments.some(k=>k.bank===x.data.bank&&k.serial===+v))nums.add(+v)
+ }
+ const ids=[...nums]
+ return ids.length>1?ids.join(' / '):ids[0]||0
 }
 const serial=l=>S.data.instruments.find(k=>k.line===l.id&&k.active)?.serial
 const lineName=l=>(serial(l)?'Cheque '+serial(l)+' · ':'')+'J'+l.journal+' · '+date(l.day,true)+' · '+l.memo
@@ -21,7 +26,7 @@ export function bankChoices(available){
   const visible=many?(selected?[selected]:[]):choices.filter(l=>!n||serial(l)===n)
   return `<div class="bankPick"><select aria-label="Match ${h(x.data.reference||x.ref)}" data-day="${x.day}" data-match="${x.id}" ${many&&!selected?'hidden':''}>${opts([['','Choose a line'],...visible.map(l=>[l.id,lineName(l)])],selected?.id||'')}</select>
    ${btn('pickLines',many?'Search '+choices.length+' lines':x.data.amount>0?'Split / fee':'Review','','outline small',x.id)}
-   <small data-summary>${blocked?'Cheque '+n+' conflicts with the register. Reviewer evidence required.':''}</small></div>`
+   <small data-summary>${blocked?'Cheque '+n+' conflicts with the register. '+(senior()?'Review the bank evidence.':'Refer this to an owner or reviewer.'):''}</small></div>`
  }
 }
 
@@ -61,20 +66,22 @@ export function pickLines(id){
   const amount=valid?Number(f.split('.')[0])*100+Number((f.split('.')[1]||'').padEnd(2,'0')):0
   const gap=d.amount+amount-lines.reduce((a,l)=>a+l.amount,0)
   const bad=n&&lines.some(l=>serial(l)!==n)
-  $('#mismatch').hidden=!bad
+  $('#mismatch').hidden=!bad||!senior()
   status.className='delta'+(gap===0&&valid?' ok':'')
   status.textContent=lines.length+' selected · '+(valid?'Difference '+cash(gap):'Check fee')+(bad&&!senior()?' · Refer to an owner or reviewer':'')
   $('[data-act=useLines]').disabled=!!(gap||!valid||!lines.length||lines.length!==chosen.size||bad&&!senior())
   return lines
  }
- pick.onchange=e=>{if(!group)chosen.clear();const id=+e.target.value;if(e.target.checked)chosen.add(id);else chosen.delete(id);update()}
+ pick.onchange=e=>{$('#verifiedNumber').checked=false;$('dialog [name=proof]').value='';if(!group)chosen.clear();const id=+e.target.value;if(e.target.checked)chosen.add(id);else chosen.delete(id);update()}
  search.oninput=()=>{page=0;show()}
  if(fee)fee.oninput=update
  const on=(k,fn)=>{$('[data-act='+k+']').onclick=e=>{e.stopPropagation();fn()}}
  on('nextLines',()=>{page++;show()});on('prevLines',()=>{page--;show()})
  on('clearLines',()=>{chosen.clear();show();select.value='';select.dataset.reason='';select.dataset.fee='';select.closest('.bankPick').querySelector('[data-summary]').textContent='';$('#dialog').close()})
  on('useLines',()=>{
-  const lines=update(),bad=!$('#mismatch').hidden,proof=$('dialog [name=proof]').value.trim()
+  const lines=update(),bad=n&&lines.some(l=>serial(l)!==n)
+  if(bad&&!senior())return
+  const proof=$('dialog [name=proof]').value.trim()
   if(bad&&(!proof||!$('#verifiedNumber').checked)){error(Error('Enter evidence and confirm the number.'));return}
   const label=lines.length===1?lineName(lines[0]):lines.length+' bank movements'
   const opt=new Option(label,lines.map(l=>l.id).join(','),true,true)

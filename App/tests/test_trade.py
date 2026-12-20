@@ -28,7 +28,10 @@ class Trade(Case):
         b = self.issue("Bill",amount="80")
         self.do("settle",id=b,bank="1000",amount="20",ref="p3",day=D)
         self.check("2000",-6000)
-        self.issue("Expense",bank="1000",amount="5")
+        self.assertRaises(Problem,self.issue,"Expense",bank="1000",amount="5")
+        self.check("1000",2000)
+        self.issue("Expense",bank="1000",amount="5",distinct="yes",distinctFrom=b,
+                   distinctReason="A separate cash sale reused the supplier reference")
         self.check("1000",1500)
 
     def test_credit(self):

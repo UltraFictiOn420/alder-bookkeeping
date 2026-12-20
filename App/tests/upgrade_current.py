@@ -79,7 +79,7 @@ def test(earlier,base,current):
                 input="STOP\n",text=True,capture_output=True,timeout=20,env=child_env(),creationflags=subprocess.CREATE_NO_WINDOW)
             assert not r.stdout.startswith("READY") and "Unsupported schema" in r.stdout+r.stderr,(r.stdout,r.stderr)
             assert fingerprint==hashlib.sha256(child.read_bytes()).digest()
-            print("PASS older portable writer refused format 2 without changing the file",v.name)
+            print("PASS older portable writer refused format 3 without changing the file",v.name)
         wrong=extract("return",earlier)
         copy(src,wrong)
         proc,url=launch(wrong)

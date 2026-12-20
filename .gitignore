@@ -14,6 +14,7 @@ Ledger.created
 *.shm
 *.csv
 !App/examples/*.csv
+!docs/monthly-checks-0.4.0.csv
 *.xlsx
 *.pdf
 *.ofx

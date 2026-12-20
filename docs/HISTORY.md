@@ -1,6 +1,6 @@
 # Release history
 
-Each snapshot was imported from the named Windows x64 portable package. These commits record the imports. They do not reconstruct the original day-to-day development history. The hashes refer to the preserved portable ZIP files. Runtime binaries stay out of the Git tree.
+The first six snapshots were imported from the named Windows x64 portable package. These commits record the imports. They do not reconstruct the original day-to-day development history. The hashes refer to the preserved portable ZIP files. Runtime binaries stay out of the Git tree.
 
 [Feature changes by version](../App/CHANGELOG.md) · [Current instructions](../packaging/Start-Here.txt)
 
@@ -12,3 +12,4 @@ Each snapshot was imported from the named Windows x64 portable package. These co
 | [0.3.1](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/27ed8829d4df905c0c3921ecde63b578d2d55097) | Alder-Bookkeeping-0.3.1-Portable-Windows-x64.zip | 8,741,975 | `56dc8c2c2eec0b371c17179af5bf5f68d59e57d73632834f411624d500b29307` |
 | [0.3.2](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/a5f27ef61f58d4fc0cc560bdd42bb102b2f3a1ad) | Alder-Bookkeeping-0.3.2-Portable-Windows-x64.zip | 8,765,416 | `9137d2c42aa331bfb2331bcc346ba8c85fb80962a940fd3d9d000a4a1847861f` |
 | [0.3.3](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/v0.3.3) | Alder-Bookkeeping-0.3.3-Portable-Windows-x64.zip | 8,813,340 | `2ef0aa063932944568c5ae4e677d43a1d62c3923173c97a746f1881cc8d4bf07` |
+| 0.4.0 evaluation | Alder-Bookkeeping-0.4.0-Portable-Windows-x64.zip | 8,831,514 | `c060b16f35267041cc21802479ec0f7827df8e2994608441d49610b35f8e2226` |

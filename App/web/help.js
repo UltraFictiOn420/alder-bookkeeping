@@ -71,7 +71,7 @@ function currentGuide(el){
  if(a==='order')a=el.elements.kind?.value==='Purchase order'?'po':'order'
  if(a==='issue')a={Invoice:'issue',Bill:'bill',Expense:'expense'}[el.elements.kind?.value]
  if(a==='contact'&&el.elements.kind?.value==='Supplier')a='supplier'
- return guides.find(g=>g.id===({issueCheques:'cheques',chequeState:'stockHistory',installRates:'cra',ratePreference:'cra',rateImport:'importRates',withdrawTime:'timeDecision',skipPlan:'postPlan',stopPlan:'postPlan',changeContact:'editContact',cancelOrder:'order',staffGrant:'access',complete:'task',setup:'password',login:'password'}[a]||a))
+ return guides.find(g=>g.id===({purchaseReceipt:'purchaseReview',issueCheques:'cheques',chequeState:'stockHistory',installRates:'cra',ratePreference:'cra',rateImport:'importRates',withdrawTime:'timeDecision',skipPlan:'postPlan',stopPlan:'postPlan',changeContact:'editContact',cancelOrder:'order',staffGrant:'access',complete:'task',setup:'password',login:'password'}[a]||a))
 }
 const fieldKey=x=>x.type==='file'&&x.name!=='rateFile'?(x.id==='csvFile'?'csvFile':'file'):x.hasAttribute('data-match')?'row':x.name||x.getAttribute('aria-label')?.toLowerCase()
 export function explainForm(){

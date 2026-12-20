@@ -24,6 +24,12 @@ class Case(unittest.TestCase):
         self.book = self.do("create",**BASE)["book"]
 
     def do(self,action,uid=1,**d):
+        # A normal test client obtains the same review as the UI. Bare command
+        # and stale confirmation requests are covered separately in test_phase_a.
+        if action in ("yearclose","lock") and "reviewKey" not in d:
+            from alder.closing import readiness
+            review=readiness(Book(self.db,uid,d.get("book",self.book)),d["day"],action)
+            d.update(reviewKey=review["reviewKey"],lastJournal=review["lastJournal"])
         return command(self.db,uid,dict({"action":action,"book":getattr(self,"book",0),"request":secrets.token_hex(12)},**d))
 
     @property
