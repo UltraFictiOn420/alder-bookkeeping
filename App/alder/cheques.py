@@ -22,19 +22,22 @@ def layouts(events):
 def source_rows(c,events):
     entries={e["id"]:e for e in events}
     outgoing=defaultdict(list)
-    matched=set()
-    for x in rows(c.db,"""SELECT l.journal,l.code,l.amount,m.line FROM lines l JOIN accounts a
+    for x in rows(c.db,"""SELECT l.id,l.journal,l.code,l.amount,m.line,r.day AS clearedOn FROM lines l JOIN accounts a
                 ON l.book=a.book AND l.code=a.code LEFT JOIN matches m ON m.line=l.id AND m.book=l.book
+                LEFT JOIN events r ON r.id=m.closing AND r.book=m.book
                 WHERE l.book=? AND a.control='bank' AND l.amount<0""",c.id):
         outgoing[x["journal"]].append(x)
-        if x["line"]:
-            matched.add(x["journal"])
     reversed_j={x["reversal"] for x in rows(c.db,"SELECT reversal FROM journals WHERE book=? AND reversal IS NOT NULL",c.id)}
     result={}
     for e in events:
         j,d,k=e["journal"],e["data"],e["kind"]
-        if not j or len(outgoing[j])!=1:
+        if not j or not outgoing.get(j):
             continue
+        link=d.get("bankLine") if k=="Pay detail" else None
+        candidates=[x for x in outgoing[j] if link is None or x["id"]==link]
+        if len(candidates)!=1:
+            continue
+        line=candidates[0]
         payslip=None
         if k=="Pay detail":
             if d["method"] not in ("Cheque","Check"):
@@ -57,12 +60,12 @@ def source_rows(c,events):
             memo=d["memo"]
         else:
             continue
-        bank=outgoing[j][0]["code"]
-        if not payslip:
-            require(amount==-outgoing[j][0]["amount"],"The cheque expense does not match the posted bank line.")
+        bank=line["code"]
+        if not payslip or link:
+            require(amount==-line["amount"],"The cheque expense does not match the posted bank line.")
         result[e["id"]]=dict(source=e["id"],day=e["day"],journal=j,bank=bank,ref=ref,payee=label,
                  amount=amount,memo=memo,kind="Payroll" if payslip else "Bill payment" if k=="Payment" else "Expense",
-                 pay=payslip,cleared=j in matched,reversed=j in reversed_j)
+                 pay=payslip,bankLine=line["id"],clearedOn=line["clearedOn"],cleared=bool(line["line"]),reversed=j in reversed_j)
     return result
 
 
@@ -103,8 +106,8 @@ def visible(c,events,report,start,end):
             bank=k["data"]["bank"]
             data["last"][bank]=max(data["last"].get(bank,0),k["data"]["serial"])
     report["reports"]["Cheque register"]=dict(columns="Date|Bank|Number|Payee|Type|Reference|Amount|Status|Cleared|Journal".split("|"),
-        rows=[[x["day"],x["bank"],str(x["serial"]),x["payee"],x["kind"],x["ref"],x["amount"],x["state"],"Yes" if x["cleared"] else "No",x["journal"]]
-        for x in data["register"] if start<=x["day"]<=end],note="Posted disbursement dates. Current print status. Void numbers remain in history. Employee cheques require payroll permission.")
+        rows=[[x["day"],x["bank"],str(x["serial"]),x["payee"],x["kind"],x["ref"],x["amount"],x["state"],"Yes" if x["clearedOn"] and x["clearedOn"]<=end else "No",x["journal"]]
+        for x in data["register"] if start<=x["day"]<=end],note="Posted disbursement dates. Reconciled through the report cutoff. Current print status. Void numbers remain in history. Employee cheques require payroll permission.")
     # Cleared is a money heading in the bank report.
     report["reports"]["Cheque register"]["columns"][8]="Reconciled"
     return data

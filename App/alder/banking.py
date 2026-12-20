@@ -1,7 +1,7 @@
 """CSV review and one-to-one statement matching."""
 import csv
 import io
-from .core import day, field, money, require, rows, number, find, decimal_text
+from .core import day, field, money, require, rows, number, find, decimal_text, digest, pack
 
 
 def preview(c,p):
@@ -11,16 +11,30 @@ def preview(c,p):
     reader = csv.DictReader(io.StringIO(body.lstrip("\ufeff")),strict=True)
     require(reader.fieldnames==["date","description","amount","reference"],
             "Expected the header date,description,amount,reference in that order.")
-    seen = {x["ref"].casefold() for x in c.events("Bank row")}
+    seen={}
+    for x in c.events("Bank row"):
+        d=x["data"]
+        if d["bank"]==bank:
+            key=d.get("reference",x["ref"]).casefold()
+            seen.setdefault(key,{})[x["day"],d["amount"],d["memo"]]=x["id"]
     result = []
     try:
         for n,row in enumerate(reader,2):
             require(n<=501 and None not in row,"Check line length or split the file into groups of 500 rows.")
             ref = bank+"/"+field(row,"reference",90)
-            duplicate = ref.casefold() in seen
-            seen.add(ref.casefold())
-            result.append(dict(day=day(row["date"]),memo=field(row,"description",160),
-                               amount=money(row["amount"],signed=True),ref=ref,duplicate=duplicate))
+            group=seen.setdefault(ref.casefold(),{})
+            when,amt,memo=day(row["date"]),money(row["amount"],signed=True),field(row,"description",160)
+            signature=when,amt,memo
+            duplicate=signature in group
+            conflict=bool(group and not duplicate)
+            item=dict(day=when,memo=memo,amount=amt,ref=ref,duplicate=duplicate,conflict=conflict)
+            if conflict:
+                # Bind approval to both the incoming row and the alternatives the reviewer saw.
+                shown=list(group)[-4:]
+                item.update(prior=[dict(day=a,amount=b,memo=d) for a,b,d in shown],priorCount=len(group),
+                    review=digest(pack([ref,signature,shown,len(group)]).encode()))
+            group.setdefault(signature,None)
+            result.append(item)
     except (KeyError,csv.Error,ValueError,TypeError) as exc:
         raise ValueError(f"Invalid CSV near line {reader.line_num}.") from exc
     require(result,"The file has no data rows.")
@@ -31,10 +45,25 @@ def banking(c,p):
     bank = c.account(p.get("bank"),controls=["bank","card"])
     if p["action"]=="import":
         records = preview(c,p)
+        decisions=p.get("decisions",{})
+        needed={r["review"] for r in records if r["conflict"]}
+        require(type(decisions) is dict and set(decisions)==needed and all(v in ("keep","skip") for v in decisions.values()),
+                "Review all reused references. Go back and refresh the preview if your books changed.")
+        added=skipped=0
         for row in records:
-            if not row["duplicate"]:
-                c.event("Bank row",row["day"],dict(bank=bank,memo=row["memo"],amount=row["amount"]),ref=row["ref"])
-        return {"added":sum(not x["duplicate"] for x in records)}
+            if row["duplicate"]:
+                continue
+            ref=row["ref"]
+            if row["conflict"]:
+                if decisions[row["review"]]=="skip":
+                    c.audit("Skipped bank conflict",ref+" "+row["review"][:12])
+                    skipped+=1
+                    continue
+                ref="distinct-"+row["review"]
+            c.event("Bank row",row["day"],dict(bank=bank,memo=row["memo"],amount=row["amount"],
+                    reference=row["ref"],distinct=row["conflict"]),ref=ref)
+            added+=1
+        return {"added":added,"skipped":skipped}
     end = day(p.get("day"))
     require(end>c.info["locked"],"The statement ends in a locked period.")
     past = [x for x in c.events("Reconciliation") if x["data"]["bank"]==bank]
@@ -42,7 +71,7 @@ def banking(c,p):
     opening = past[-1]["data"]["ending"] if past else 0
     ending = money(p.get("ending"),signed=True,zero=True)
     pairs = p.get("pairs")
-    require(isinstance(pairs,list) and len(pairs)<=500,"Match up to 500 items.")
+    require(isinstance(pairs,list),"Select the statement matches.")
     used = set()
     movement = 0
     checked = []

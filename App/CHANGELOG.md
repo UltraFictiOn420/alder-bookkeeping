@@ -1,5 +1,16 @@
 # Change history
 
+## 0.3.1 · 20 December 2026
+
+- New payroll cheques each have a bank line. The report uses statement dates and the selected cutoff. Earlier batches retain their original accounting.
+- Hourly work, overtime and paid leave follow effective dates. Salary exceptions require a documented manual decision. See PAYROLL.md.
+- Sales, Purchases and global search reopen unfinished documents by user and business. Save explicitly. Successful posting consumes the draft in the same transaction.
+- Customer printouts omit internal tax evidence and journal links. Invoice balances follow report dates and the document reference repeats on long printouts.
+- Banking flags reused references with changed details and accepts larger statement reconciliations. CSV imports still allow 500 rows per file.
+- Manual locks protect year-end closing. Attention links go to relevant filters. Report sorts retain totals and keyboard focus. The mobile drawer returns focus to Menu.
+- Added regression tests, the full licence in COPYING and searchable help. See PORTABLE.md for test scope.
+
+
 ## 0.3.0 · 17 December 2026
 
 - Added the Cheques workspace, per-bank alignment, plain-paper tests, payroll and vendor advice, batch reservations, print requests, status, void and replacement history. Printing uses existing disbursements.

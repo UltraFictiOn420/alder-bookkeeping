@@ -62,6 +62,7 @@ def smoke(root,target):
         blob='JVBERi0xLjQgdGVzdA=='
         upload=api('upload',book=book,name="sample.pdf",category="Receipt",journal=j,bytes=blob)['event']
         practice=api('practice',scenario='Studio')['book']
+        draft=api('saveWork',book=book,kind='Invoice',fields={'ref':'SAVE-ME'},items=[])
         assert api('answer',book=practice,id=1,answer=2)['correct']
         proc.stdin.write("BACKUP\n");proc.stdin.flush()
         notice=proc.stdout.readline()
@@ -70,6 +71,7 @@ def smoke(root,target):
             assert check.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
             assert check.execute('SELECT count(*) FROM sessions').fetchone()[0]==0
             assert check.execute('SELECT count(*) FROM files').fetchone()[0]==1
+            assert check.execute('SELECT id FROM unfinished').fetchone()[0]==draft['workId']
         second=subprocess.run([str(python_exe(root)),'-I','-B','-S',str(root/'App'/'portable.py')],
              input=b'STOP\n',capture_output=True,timeout=10,env=child_env(),creationflags=subprocess.CREATE_NO_WINDOW)
         assert second.returncode!=0 and b'already running' in second.stdout,(second.stdout,second.stderr)
@@ -88,6 +90,10 @@ def smoke(root,target):
         api('login',**credentials)
         status=api('state',book=book,start='2025-01-01',end='2025-12-31')
         assert status['stats']['cash']==81327
+        assert status['unfinished'][0]['fields']['ref']=='SAVE-ME'
+        assert not api('state',book=practice,start='2025-01-01',end='2025-12-31')['unfinished']
+        api('discardWork',book=book,**draft)
+        print('PASS draft backup, portability and company separation')
         assert api('download',id=upload,book=book)['bytes']==blob
         assert api('state',book=practice,start='2020-01-01',end='2040-01-01')['lessons'][0]['passed']
         print("PASS second location, fresh sign-in, balance, evidence bytes and lesson progress preserved",flush=True)

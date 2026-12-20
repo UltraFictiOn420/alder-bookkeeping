@@ -1,4 +1,4 @@
-# Alder Bookkeeping 0.3.0
+# Alder Bookkeeping 0.3.1
 
 Historical source snapshot imported from the Windows x64 evaluation package. Use the newest release for practice. Earlier releases may reject newer ledger formats.
 
@@ -8,6 +8,6 @@ Historical source snapshot imported from the Windows x64 evaluation package. Use
 
 The application source is under `App/`. Runtime binaries and compiled executables are excluded. The archive below identifies the source of this import.
 
-`Alder-Bookkeeping-0.3.0-Portable-Windows-x64.zip`
+`Alder-Bookkeeping-0.3.1-Portable-Windows-x64.zip`
 
-SHA-256 `787bd79626fb3a553fbeffe4cb48c07294d770b744c356e80dd0e175014314b0`
+SHA-256 `56dc8c2c2eec0b371c17179af5bf5f68d59e57d73632834f411624d500b29307`

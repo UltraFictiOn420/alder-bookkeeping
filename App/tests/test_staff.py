@@ -8,7 +8,7 @@ from alder.service import trial
 PERSON=dict(code="E-100",first="Ada",last="North",phone="780-555-0101",hire="2025-01-01",status="Active",basis="Hourly",
             rate="20",cycle="Biweekly",category="Full-time",method="Direct deposit",region="AB",otRate="30",
             openingVacation="8",openingSick="4",vacationCredit="2",sickCredit="1",govLast="1234",bankLast="5678")
-PERIOD=dict(start="2025-03-01",end="2025-03-15",day="2025-03-16",ref="P-1",bank="1000",verified="yes")
+PERIOD=dict(start="2025-03-01",end="2025-03-14",day="2025-03-16",ref="P-1",bank="1000",verified="yes")
 DATES=dict(start="2025-01-01",end="2025-12-31")
 
 
@@ -78,7 +78,7 @@ class People(Case):
 
     def test_revision(self):
         self.approved()
-        new=self.do("employee",**{**PERSON,"rate":"22","change":"Raise","id":self.emp,"version":self.emp})["event"]
+        new=self.do("employee",**{**PERSON,"rate":"22","effectiveFrom":"2025-03-01","change":"Raise","id":self.emp,"version":self.emp})["event"]
         self.assertRaises(Problem,self.do,"payRun",staff=self.staff,**PERIOD)
         self.staff[0]["version"]=new
         self.do("payRun",staff=self.staff,**PERIOD)
@@ -109,7 +109,7 @@ class People(Case):
     def test_us(self):
         self.book=self.do("create",**{**BASE,"country":"US","currency":"USD","framework":"US GAAP","region":"NY"})["book"]
         emp=self.do("employee",**{**PERSON,"region":"NY","basis":"Salary","rate":"60000","cycle":"Monthly"})["event"]
-        self.do("payRun",staff=[dict(id=emp,version=emp,employee={"Social Security":"100","Medicare":"75"})],**PERIOD)
+        self.do("payRun",staff=[dict(id=emp,version=emp,employee={"Social Security":"100","Medicare":"75"})],**dict(PERIOD,end="2025-03-31",day="2025-04-01"))
         self.check("1000",-482500)
         self.assertEqual(len(self.c.events("Pay detail")),1)
 

@@ -100,7 +100,7 @@ namespace AlderBooks {
         }
         internal ControlWindow() {
             SuspendLayout();
-            Text="Alder Books Portable";
+            Text="Alder Bookkeeping 0.3.1 Portable";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             ClientSize=new Size(510,365);
             BackColor=sheet;
@@ -113,7 +113,7 @@ namespace AlderBooks {
             Controls.Add(top);
             top.Controls.Add(new PictureBox {Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,Location=new Point(25,19),Size=new Size(40,40)});
             Caption(top,"Alder Books",76,13,244,50,20,Color.White,true);
-            Caption(top,"PORTABLE   /   0.3",350,18,152,42,10,Color.FromArgb(196,236,169),true);
+            Caption(top,"PORTABLE   /   0.3.1",350,18,152,42,10,Color.FromArgb(196,236,169),true);
             status=Caption(this,"Opening your books…",24,93,464,37,15,pine,true);
             body=Caption(this,"Checking your portable folder and verifying the database.",25,135,460,52,10.5f,muted,false);
             address=Caption(this,Path.Combine(Boot.Root,"Books"),25,192,460,35,9.5f,muted,false);

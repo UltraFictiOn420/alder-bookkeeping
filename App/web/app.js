@@ -1,3 +1,5 @@
+import {protect,resumeWork,storeWork,askRemoval,workKey,reviewCell,decisions} from './work.js'
+import {documentView} from './document.js'
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
 import {auth,shell} from './overview.js'
@@ -21,9 +23,18 @@ function render(){
  $('#app').innerHTML=S.session.user?shell(S.data?page():center()):auth(S.session.setup)
  document.title=(S.data?S.page+' · '+S.data.book.name+' · ':'')+'Alder Books'
 }
-function go(where,account=''){
+function toggleMenu(show){
+ const layout=$('.layout'),drawer=$('#navigation'),trigger=$('.burger button')
+ if(!layout||!drawer||!trigger)return
+ layout.classList.toggle('open',show)
+ trigger.setAttribute('aria-expanded',String(show))
+ if(show)(drawer.querySelector('nav button.on')||drawer.querySelector('button'))?.focus()
+ else trigger.focus()
+}
+function go(where,account='',filter='All'){
  close()
  resetFilters()
+ S.filter=filter
  if(where==='Reports')S.account=account
  S.page=where
  render()
@@ -81,23 +92,6 @@ function entry(id){
  ${source&&['Invoice','Bill','Expense'].includes(source.kind)?btn('document','Document','FileText','outline',source.id):''}
  ${btn('print','Print','Printer','outline')}</footer>`,true)
 }
-function documentView(id){
- const e=eventBy(id),d=e.data,b=S.data.book
- const related=S.data.events.filter(x=>x.parent==id&&['Payment','Credit'].includes(x.kind))
- const open=e.kind==='Expense'?0n:BigInt(d.gross)-totals(related,x=>x.data.original)
- const cur=x=>cash(x,d.currency)
- modal(e.kind+' '+e.ref,`<div class="paper"><div class="spread"><h2>${h(b.name)}</h2>${badge(d.currency)}</div>
- <p>${h(d.name)}<br>${h(d.address??eventBy(d.contact).data.address)}</p>
- <p>Issued ${date(e.day,true)} ${e.kind!=='Expense'?' · Due '+date(d.due,true):''}</p>
- ${d.items?.length?itemTable(d):''}
- ${table(['Description','#Amount'],[[h(d.memo),cur(d.net)],...d.treatment.parts.map(x=>[h(x.type+' '+x.rate+'%'),cur(x.amount)]),['Total due at issue',cur(d.gross)]])}
- <p>${h(d.treatment.treatment)} · ${h(d.treatment.evidence)}</p>
- ${d.currency!==b.currency?`<p>Functional value ${cash(d.carrying)} ${b.currency} at ${h(d.rate)} · ${h(d.quote)}</p>`:''}
- <div class="spread">${lineLink(e.journal)}<strong>Outstanding &nbsp; ${cur(open)}</strong></div>
- ${related.length?table(['Date','Type','Journal','#Amount'],related.map(x=>[date(x.day,true),h(x.kind),lineLink(x.journal),cur(x.data.original)])):''}</div>
- <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&open>0n&&!related.length?btn('credit','Full credit','','outline',id):''}
- ${can()&&open>0n&&S.data.documents.some(x=>x.id==id)?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
-}
 function exportCSV(){
  const r=reportData()
  const esc=x=>'"'+String(x).replaceAll('"','""')+'"'
@@ -124,8 +118,23 @@ async function action(a,v,el){
  if(chequeAction(a,v)||await craAction(a,v))return
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
  switch(a){
- case 'close':close();break
- case 'menu':$('.layout').classList.toggle('open');break
+ case 'close':if(!protect())close();break
+ case 'keepWork':$('#workPrompt').remove();($('#confirm [data-act=back]')||$('dialog [name=ref]'))?.focus();break
+ case 'dropChanges':close();break
+ case 'storeWork':await storeWork(null,reload);break
+ case 'removeWork':askRemoval(v);break
+ case 'eraseWork':await storeWork(v,reload);break
+ case 'resumeWork':resumeWork(v,issue);break
+ case 'menu':toggleMenu(!$('.layout').classList.contains('open'));break
+ case 'attention':{
+  if(v==='Banking'){
+   const used=new Set(S.data.matches.map(x=>x.bankrow))
+   const waiting=evt('Bank row').find(x=>!used.has(x.id))
+   if(waiting)S.bank=waiting.data.bank
+  }
+  go(v,'',v==='Sales'?'Overdue':v==='Purchases'?'Open':'All')
+  if(v==='Review')$('.openTasks')?.scrollIntoView({block:'center'})
+  break}
  case 'go':go(v);break
  case 'tab':case 'filter':S[a]=v;S.query='';render();break
  case 'assistant':S.assistant=!S.assistant;render();break
@@ -141,7 +150,7 @@ async function action(a,v,el){
  case 'forgetView':views(views().filter((x,i)=>i!==+v));await action('savedReports');break
  case 'report':report(v);break
  case 'accountDetail':report('General ledger',v);break
- case 'sort':S.direction=S.sort===+v?-S.direction:1;S.sort=+v;render();break
+ case 'sort':S.direction=S.sort===+v?-S.direction:1;S.sort=+v;render();$(`[data-act="sort"][data-val="${v}"]`)?.focus({preventScroll:true});break
  case 'statement':statementView(v);break
  case 'statementPeriod':await openForm('period');$('dialog form').dataset.statement=v;break
  case 'period':await openForm(a,v);break
@@ -180,12 +189,13 @@ async function action(a,v,el){
   const [id,answer]=v.split('-')
   await commit({action:'answer',id,answer,request:crypto.randomUUID(),book:S.id},false);break}
  case 'back':$('#confirm').remove();$('form',dialog).hidden=false;S.preview=null;break
- case 'commit':await commit(S.preview);break
+ case 'commit':await commit(decisions(S.preview));break
  default:await openForm(a,v)
  }
 }
 async function commit(p,notify=true){
  const result=await api(p.action,p)
+ if(p.action==='issue'&&p.workId){S.page=p.kind==='Invoice'?'Sales':'Purchases';resetFilters();if(p.kind==='Expense')S.filter='Expenses'}
  if(p.action==='employee'){S.page='Employees';resetFilters()}
  if(['hours','timeDecision','withdrawTime'].includes(p.action)){S.page='Employees';resetFilters();S.tab='Timesheets'}
  if(['payRun','cancelRun'].includes(p.action)){S.page='Payroll';resetFilters()}
@@ -217,6 +227,7 @@ async function submit(el){
   Object.assign(S,{...fields,range:'custom'});await reload();if(el.dataset.statement)statementView(el.dataset.statement);return
  }
  const p={...fields,action:a,book:S.id,request:el.dataset.key}
+ if(a==='issue')Object.assign(p,workKey(el))
  if(a==='savePlan')p.payload=planPayload()
  if(a==='combine'){
   const r=await api(a,fields)
@@ -227,7 +238,7 @@ async function submit(el){
  if(a==='preview'||a==='journalPreview'){
   const result=await api(a,fields)
   p.action=a==='preview'?'import':'journalImport'
-  confirmPanel(el,p,table(['Date','Reference','Description','#Amount','Status'],result.rows.map(r=>[r.day,h(r.ref),h(r.memo),cash(r.amount),r.duplicate?badge('Skip duplicate','gold'):badge('New','green')])), a==='preview'?'Import new rows':'Post new journals')
+  confirmPanel(el,p,table(['Date','Reference','Description','#Amount','Status'],result.rows.map(r=>[r.day,h(r.ref),h(r.memo),cash(r.amount),reviewCell(r)])), a==='preview'?'Import new rows':'Post new journals')
  }else if(['journal','issue','credit','settle','reverse','transfer','postPlan','payRun','cancelRun','payroll','remit','receive','consume','asset','depreciate','borrow','repay','yearclose','advance','taxpayment'].includes(a)){
   const {lines,revision,otherLines,eventRevision,details,summary}=await api('simulate',{command:p})
   confirmPanel(el,{...p,revision,eventRevision},payPreview(details,summary)+`<p>${h(S.data.book.name)} · ${h(S.data.book.currency)} · ${lines[0].day}</p><h3>${h(lines[0].memo)}</h3>${entriesTable(lines)}${otherLines.length?'<h3>'+h(S.session.books.find(x=>x.id==p.other).name)+'</h3>'+entriesTable(otherLines):''}${note('Confirm the accounts and amounts. Posted entries are permanent.') }`,'Post entry')
@@ -235,7 +246,7 @@ async function submit(el){
 }
 function confirmPanel(el,p,html,label){
  el.hidden=true;S.preview=p
- el.insertAdjacentHTML('afterend',`<div id="confirm">${html}<footer>${btn('back','Back','ArrowLeft','outline')}${['journal','issue'].includes(p.action)&&!p.order?btn('savePlan','Save draft / repeat','CalendarDays','outline'):''}${btn('commit',label,'Check','primary')}</footer></div>`)
+ el.insertAdjacentHTML('afterend',`<div id="confirm">${html}<footer>${btn('back','Back','ArrowLeft','outline')}${['journal','issue'].includes(p.action)&&!p.order&&!p.workId?btn('savePlan','Save draft / repeat','CalendarDays','outline'):''}${btn('commit',label,'Check','primary')}</footer></div>`)
  dialog.scrollTop=0
  $('#confirm button').focus()
 }
@@ -292,10 +303,17 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.target.closest('input,select,textarea')){e.preventDefault();run(()=>action('search'))}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();run(()=>action('search'))}
  if(e.altKey&&e.key.toLowerCase()==='j'&&can()){e.preventDefault();run(()=>openForm('journal'))}
- if(e.key==='Escape')$('.layout')?.classList.remove('open')
+ if($('.layout.open')){
+  if(e.key==='Escape'){e.preventDefault();toggleMenu(false)}
+  if(e.key==='Tab'){
+   const buttons=all('#navigation button:not(:disabled)').filter(x=>x.getClientRects().length)
+   const edge=e.shiftKey?buttons[0]:buttons.at(-1)
+   if(document.activeElement===edge){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0])?.focus()}
+  }
+ }
 })
 document.addEventListener('invalid',e=>{for(let el=e.target.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true},true)
-dialog.addEventListener('cancel',()=>{S.preview=null;clearDraft();clearFind()})
+dialog.addEventListener('cancel',e=>{if(protect()){e.preventDefault();return}S.preview=null;clearDraft();clearFind()})
 pickRange('six')
 reload().catch(e=>{$('#app').innerHTML=`<main><h1>Cannot load Alder</h1>${note(e.message)}</main>`})
 

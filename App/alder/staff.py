@@ -6,7 +6,7 @@ from decimal import Decimal
 import re
 from .core import (choice, number, require, day, field, money, rounded, REGIONS, rows, find, Problem,
                    decimal_text)
-from . import canada
+from . import canada,payterms
 from .operations import DEDUCTIONS, EMPLOYER, payroll_parts
 
 PRIVATE={"Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
@@ -94,6 +94,7 @@ def create_or_update(c,p):
     require(not info["email"] or re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",info["email"]),"Check the email address.")
     require(not info["end"] or info["end"]>=info["hire"],"The last work date must follow the hire date.")
     require(info["status"]!="Terminated" or info["end"],"Enter the last work date for a terminated employee.")
+    payterms.save(c,ident,old,info,p)
     if old:
         require(old["data"]["code"]==code,"The employee number is permanent.")
         for k in ("openingVacation","openingSick"):
@@ -178,16 +179,17 @@ def scaled(value,units):
     return rounded(Decimal(value)*units/100)
 
 
-def earnings(person,entries,row,country,periods=None):
+def earnings(person,entries,row,country,terms,periods=None):
     hours={k:sum(t[k] for t in entries) for k in WORK}
-    if hours["overtime"]:
-        require(person["otRate"]>0,"Add a reviewed overtime rate to this employee's profile.")
-    hourly=person["basis"]=="Hourly"
-    base=scaled(person["rate"],hours["regular"]) if hourly else rounded(Decimal(person["rate"])/(periods or CYCLE[person["cycle"]]))
-    wages=dict(base=base,otPay=scaled(person["otRate"],hours["overtime"]),
-               leavePay=scaled(person["rate"],hours["vacation"]+hours["sick"]) if hourly else 0,
+    segments=payterms.split_hours(terms,entries)
+    total=lambda k:sum(x[k] for x in segments)
+    base=total("base") if person["basis"]=="Hourly" else rounded(Decimal(person["rate"])/(periods or CYCLE[person["cycle"]]))
+    wages=dict(base=base,otPay=total("otPay"),leavePay=total("leavePay"),
                otherPay=money(row.get("otherPay") or "0",zero=True),
                adjustment=money(row.get("adjustment") or "0",zero=True,signed=True))
+    if person.get("exception"):
+        require((person["exception"]=="adjust")==bool(wages["adjustment"]),
+                "Enter a nonzero salary adjustment for adjusted pay. Leave the adjustment blank for a full cycle.")
     gross=sum(wages.values())
     require(0<gross<=999_999_999_999,"Gross earnings must be positive. Check approved time and adjustments.")
     deductions=payroll_parts(row,"employee",DEDUCTIONS[country])
@@ -199,7 +201,7 @@ def earnings(person,entries,row,country,periods=None):
     credits={k:qty(row,k) if k in row else person[k] for k in ACCRUAL}
     for bank in ("vacation","sick"):
         require(person[bank+"Balance"]+credits[bank+"Credit"]>=hours[bank],"This run exceeds available "+bank+" hours.")
-    return dict(**wages,**hours,**credits,gross=gross,withheld=withheld,extra=extra,net=gross-withheld,
+    return dict(**wages,**hours,**credits,rateSegments=segments,payTerms=terms,periodChoice=person.get("exception",""),gross=gross,withheld=withheld,extra=extra,net=gross-withheld,
                 employee=deductions,employer=contributions,times=[t["id"] for t in entries])
 
 
@@ -230,10 +232,11 @@ def prepare_run(c,p):
         period=[t for t in times.values() if t["staff"]==ident and start<=t["day"]<=end and t["status"]!="Rejected"]
         require(all(t["status"]=="Approved" for t in period),"Review pending time first for "+person["code"]+".")
         auto=choice(row.get("calc","manual"),["manual","cra"])=="cra"
+        person,terms=payterms.select(events,person,start,end,row,auto)
         config=canada.configuration(events,ident,when) if auto else None
         if auto:
             require(number(row.get("setupVersion"))==config["id"],"A tax setup changed. Reopen payroll.")
-        d=earnings(person,period,row,c.info["country"],config["data"]["periods"] if auto else None)
+        d=earnings(person,period,row,c.info["country"],terms,config["data"]["periods"] if auto else None)
         if auto:
             canada.calculate(c,events,person,when,row,d,config,cancelled)
         else:
@@ -259,8 +262,19 @@ def post_run(c,p):
     lines=[]
     for d in details:
         lines.extend([("5500",d["gross"],d["tag"]),("5510",d["extra"],d["tag"])])
-    lines.extend([("2200",-summary["withheld"]-summary["extra"],""),(summary["bank"],-summary["net"],"")])
+    lines.append(("2200",-summary["withheld"]-summary["extra"],""))
+    paper=[d for d in details if d["method"] in ("Cheque","Check")]
+    bank=summary["bank"]
+    # Each cheque clears on its own date. Other methods retain the batch settlement.
+    lines.extend((bank,-d["net"],"") for d in paper)
+    electronic=summary["net"]-sum(x["net"] for x in paper)
+    if electronic:
+        lines.append((bank,-electronic,""))
     j=c.post(p["day"],ref+" · Employee payroll","Payroll",[x for x in lines if x[1]])
+    bank_lines=rows(c.db,"SELECT id,amount FROM lines WHERE journal=? AND code=? ORDER BY id",j,bank)
+    for d,line in zip(paper,bank_lines):
+        require(-line["amount"]==d["net"],"Review the payroll bank allocation.")
+        d["bankLine"]=line["id"]
     batch=c.event("Payroll",p["day"],summary,ref,j)
     for d in details:
         c.event("Pay detail",p["day"],dict(d,batch=batch),journal=j,parent=d["staff"])

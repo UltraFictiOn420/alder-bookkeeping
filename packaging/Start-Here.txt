@@ -1,13 +1,13 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.0
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.1
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
 
-MOVING FROM 0.1 OR 0.2
+MOVING FROM 0.1, 0.2 OR 0.3.0
 
 Use Save copy in the old launcher, then Back up & exit. Keep the original
-folder unchanged. Extract 0.3 into a NEW folder. Before opening the new
+folder unchanged. Extract 0.3.1 into a NEW folder. Before opening the new
 program, copy the verified backup into its empty Books folder with the
 exact name Alder.sqlite3. Do not overwrite any existing database.
 Sign in with the old credentials and compare balances and attachments.
@@ -36,6 +36,19 @@ FIRST USE
 
 NEW IN THIS VERSION
 
+- Save unfinished invoices, bills and expenses. Find them in Sales,
+  Purchases or search. Escape now asks before discarding changes.
+- Customer invoices use the report date. Internal notes stay on the
+  internal copy. Check the description and items before sharing.
+- Use Edit profile to date a pay change. Check Pay & tax for history.
+  Earlier undated profiles use the last saved rate for unpaid hours.
+- Payroll checks irregular salary periods. New payroll cheques clear
+  one at a time. Previous combined bank entries are preserved.
+- Compare reused statement references before deciding which to keep.
+  A manual lock cannot skip a required fiscal close.
+
+PAYROLL AND CHEQUE PRINTING
+
 - Overview > CRA Tax Update checks the public Canada.ca T4127 guide.
   Online checks are optional. The bundled data works offline. Verify
   each update before approving it. No employee details are sent.
@@ -50,7 +63,7 @@ NEW IN THIS VERSION
 
 WHAT TO TRY
 
-- Open Alder-Bookkeeping-Guide-0.3.0.html in a browser for a worked
+- Open Alder-Bookkeeping-Guide-0.3.1.html in a browser for a worked
   payroll example, searchable offline handbook and upgrade notes.
 - Choose Employees for profiles and timesheets. Payroll contains pay
   runs, pay stubs, deductions and remittances. Employee access is
@@ -113,6 +126,6 @@ TROUBLESHOOTING
 - To transfer a test ledger from the previous local version, follow
   Backups\Recovery.txt. Never merge folders containing different ledgers.
 
-Alder Books Portable | 17 December 2026
+Alder Books Portable | 20 December 2026
 Application source, notices, developer notes and tests are under App.
 

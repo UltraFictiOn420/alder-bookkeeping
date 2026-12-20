@@ -218,7 +218,7 @@ class Book:
         self.write()
         require(self.db.in_transaction, "A write transaction is required.")
         require(day(when) > self.info["locked"], "This period is locked. Choose an open posting date.")
-        require(2 <= len(lines) <= 100 and len({x[0] for x in lines}) > 1, "Use at least two different accounts.")
+        require(2 <= len(lines) <= (121 if kind=="Payroll" else 100) and len({x[0] for x in lines}) > 1, "Use at least two different accounts.")
         require(sum(x[1] for x in lines) == 0, "Debits must equal credits. Correct the difference before posting.")
         for code, amount, *_ in lines:
             self.account(code)

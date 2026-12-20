@@ -13,6 +13,7 @@ function searchBox(label='Filter records'){
  return `<div class="filter">${icon('Search',16)}<input id="query" type="search" aria-label="${h(label)}" placeholder="${h(label)}" value="${h(S.query)}"></div>`
 }
 const toolbar=(left,right='')=>`<div class="toolbar"><div class="row">${left}</div><div class="row">${right}</div></div>`
+import {workList} from './work.js'
 function trades(sale){
  const kind=sale?'Invoice':'Bill',part=sale?'Customer':'Supplier',expense=!sale&&S.filter==='Expenses'
  const has=evt(part).length
@@ -20,8 +21,8 @@ function trades(sale){
   &&(S.filter==='All'||expense||S.filter==='Open'&&e.open||S.filter==='Overdue'&&e.open&&e.late>0||S.filter==='Settled'&&!e.open))
  let top=add('contact',part,part)
  if(has)top+=(sale?'':add('issue','Expense','Expense'))+add('issue',kind,kind)
- return heading(S.page,'Through '+date(S.end,true)+' · Original document currency',period()+top)+
- panel('',toolbar(tabs(['All','Open','Overdue','Settled',...(sale?[]:['Expenses'])],S.filter,'filter'),searchBox())+
+ return heading(S.page,'Through '+date(S.end,true)+' · Original document currency',period()+top)+workList(sale)+
+ panel(S.filter==='All'?'':S.filter+' · '+list.length,toolbar(tabs(['All','Open','Overdue','Settled',...(sale?[]:['Expenses'])],S.filter,'filter'),searchBox())+
  table(['Document',part,'Issued','Due','Status','#Total','#Open',''],list.reverse().map(e=>{
  const d=e.data,c=d.currency
  return [docLink(e),h(d.name),date(e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
@@ -50,13 +51,16 @@ export function reportData(){
  const rows=r.rows.filter(row=>(!S.account||field<0||row[field]===S.account)&&match(...row))
  if(S.sort!=null){
   const k=S.sort
+  const totals=[]
+  if(r.columns[0]==='Account')while(rows.length&&rows.at(-1)[0]===''&&['Total','Net income','Total assets','Liabilities and equity'].includes(rows.at(-1)[1]))totals.unshift(rows.pop())
   rows.sort((a,b)=>S.direction*(typeof a[k]==='number'?(a[k]<b[k]?-1:a[k]>b[k]?1:0):String(a[k]).localeCompare(String(b[k]))))
+  rows.push(...totals)
  }
  return {...r,rows}
 }
 function reports(){
  const r=reportData(),isMoney=k=>S.data.moneyColumns.includes(k)
- const headers=r.columns.map((k,i)=>`<th class="${isMoney(k)?'num':''}"><button data-act="sort" data-val="${i}">${h(k)} ${S.sort===i?(S.direction===1?'↑':'↓'):''}</button></th>`).join('')
+ const headers=r.columns.map((k,i)=>`<th scope="col" ${S.sort===i?'aria-sort="'+(S.direction===1?'ascending':'descending')+'"':''} class="${isMoney(k)?'num':''}"><button data-act="sort" data-val="${i}">${h(k)} ${S.sort===i?(S.direction===1?'↑':'↓'):''}</button></th>`).join('')
  const rows=r.rows.map(row=>`<tr>${row.map((val,i)=>{
  const k=r.columns[i]
  return `<td class="${isMoney(k)?'num':''}">${k==='Account'&&val?btn('accountDetail',val,'','link',val):
@@ -75,21 +79,25 @@ function banking(){
  if(!list.some(x=>x[0]===S.bank))S.bank=list[0][0]
  const data=S.data,k=S.bank
  const cleared=new Set(data.matches.map(x=>x.line)),matched=new Set(data.matches.map(x=>x.bankrow))
+ const numbers=new Map()
+ for(const x of data.cheques.register)if(x.state!=='Void'&&x.bankLine)numbers.set(x.bankLine,[...(numbers.get(x.bankLine)||[]),x.serial])
+ const bankMemo=l=>(numbers.has(l.id)?'Cheque '+numbers.get(l.id).join(', ')+' · ':'')+l.memo
  const available=data.lines.filter(x=>x.code===k&&!cleared.has(x.id))
- const rows=evt('Bank row').filter(x=>x.data.bank===k&&!matched.has(x.id))
+ const pendingBank=evt('Bank row').filter(x=>!matched.has(x.id))
+ const rows=pendingBank.filter(x=>x.data.bank===k)
  const last=evt('Reconciliation').filter(x=>x.data.bank===k).at(-1)
  const opening=last?.data.ending||0
  return heading('Banking','Reconcile signed statement movements to posted ledger lines.',btn('go','Cheques','Printer','outline','Cheques')+goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
- toolbar(`<select id="bank" aria-label="Bank account">${opts(list,k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
+ toolbar(`<select id="bank" aria-label="Bank account">${opts(list.map(([code,label])=>[code,label+' · '+pendingBank.filter(x=>x.data.bank===code).length+' pending']),k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
  panel('Statement matching',`<form data-action="reconcile" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
  ${table(['Date','Description','#Amount','Matching ledger line'],rows.map(x=>{
  const choices=available.filter(l=>l.amount===x.data.amount)
  let exact=choices.filter(l=>l.day===x.day)
- return [date(x.day,true),h(x.data.memo),cash(x.data.amount),`<select aria-label="Match ${h(x.ref)}" name="row${x.id}" data-day="${x.day}" data-match="${x.id}">${opts([['','Choose a line'],...choices.map(l=>[l.id,date(l.day)+' · J'+l.journal+' '+l.memo])],exact.length===1?exact[0].id:'')}</select>`]
+ return [date(x.day,true),h(x.data.memo)+'<br><small>'+h(x.data.reference||x.ref)+'</small>',cash(x.data.amount),`<select aria-label="Match ${h(x.data.reference||x.ref)}" name="row${x.id}" data-day="${x.day}" data-match="${x.id}">${opts([['','Choose a line'],...choices.map(l=>[l.id,date(l.day)+' · J'+l.journal+' '+bankMemo(l)])],exact.length===1?exact[0].id:'')}</select>`]
  }),'No unmatched statement rows. Import a CSV to start.')}
  ${can()?`<div class="inline-form">${input('day','Statement end',iso(),'date')}${amt('Signed closing balance','ending')}<button class="btn primary">Reconcile</button></div><div class="error" role="alert" hidden></div>`:''}</form>`,badge(rows.length+' pending'))+
- panel('Uncleared ledger lines',table(['Date','Journal','Description','#Movement'],available.slice().reverse().map(l=>[date(l.day,true),lineLink(l.journal),h(l.memo),cash(l.amount)])))
+ panel('Uncleared ledger lines',table(['Date','Journal','Description','#Movement'],available.slice().reverse().map(l=>[date(l.day,true),lineLink(l.journal),h(bankMemo(l)),cash(l.amount)])))
 }
 function tax(){
  const rules=evt('Rule'),ok=evt('Approval').map(x=>x.parent)
@@ -138,7 +146,7 @@ function review(){
  (owner()?toolbar(btn('yearclose','Year-end closing','LockKeyhole','outline'),data.book.locked?'Locked through '+data.book.locked:'No locked periods'):'')+
  panel('Control differences',`<div class="checks">${stats.filter(([name])=>name!=='Input tax'||data.book.country==='CA').map(([n,a])=>`<div>${h(n)}${badge(cash(a),a?'red':'green')}</div>`).join('')}</div>`)+
  panel('Open tasks',table(['Due','Task','Assigned to',''],tasks.map(e=>[date(e.day,true),h(e.data.name),h(e.data.owner),can()?btn('complete','Complete','Check','outline small',e.id):'']),'No open tasks.'),
- owner()?btn('lock','Lock period','LockKeyhole','outline small'):'')+
+ owner()?btn('lock','Lock period','LockKeyhole','outline small'):'','openTasks')+
  (S.assistant?insights():'')+
  panel('Awaiting independent review',activity(S.filter==='Missing evidence'?unfiled:candidates,Infinity),tabs(['All','Missing evidence'],S.filter,'filter'))
 }
@@ -162,7 +170,7 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.3.0',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.3.1',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
  panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
  panel('My sign-in',toolbar(btn('password','Change passphrase','KeyRound','outline')+(u.protected?badge('Authenticator enabled','green'):btn('mfa','Add authenticator','ShieldCheck','outline'))+btn('logout','Sign out','LogOut','outline')))+

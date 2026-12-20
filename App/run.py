@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 import webbrowser
+from alder import VERSION
 from alder.core import db_open, init, require, Problem, digest
 
 
@@ -88,7 +89,7 @@ def main():
     from alder.http import server
     with server(path,args.port) as http:
         url=f"http://127.0.0.1:{http.server_port}/"
-        print("Alder Books 0.1 · local evaluation only · use fictional data",flush=True)
+        print(f"Alder Bookkeeping {VERSION} · local evaluation only · use fictional data",flush=True)
         print(url,"  Press Ctrl+C to stop.",flush=True)
         if args.daily:
             threading.Thread(target=auto,args=(path,),daemon=True).start()

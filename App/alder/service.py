@@ -35,6 +35,8 @@ def foundation(c, p):
         c.allow("Owner")
         cutoff = day(p.get("day"))
         require(c.info["locked"] < cutoff <= date.today().isoformat(),"Move the lock forward through today at most.")
+        from .closing import guard_lock
+        guard_lock(c,cutoff)
         require(p.get("confirm")=="LOCK", "Type LOCK to confirm the permanent cutoff.")
         c.db.execute("UPDATE books SET locked=? WHERE id=?", (cutoff,c.id))
         c.audit("Locked through",cutoff)
@@ -52,7 +54,7 @@ def dispatch(db, uid, p):
     require(re.fullmatch(r"[a-zA-Z0-9_-]{12,80}",key), "Supply a unique request identifier.")
     book = 0 if action in ("create","practice") else number(p.get("book"))
     c = Book(db,uid,book) if book else None
-    from . import staff,commerce,plans,rates,cheques
+    from . import staff,commerce,plans,rates,cheques,unfinished
     if c:
         c.write()
         if action in staff.ACTIONS or action in ("personnelFile","payroll","remit"):
@@ -68,7 +70,11 @@ def dispatch(db, uid, p):
     if c and "revision" in p:
         revision=db.execute("SELECT coalesce(max(id),0) FROM journals WHERE book=?",(c.id,)).fetchone()[0]
         require(p["revision"]==revision, "This ledger changed. Review the transaction again.",409)
-    if action in staff.ACTIONS:
+    if action=="saveWork":
+        result=unfinished.save(c,p)
+    elif action=="discardWork":
+        result=unfinished.finish(c,p)
+    elif action in staff.ACTIONS:
         result=staff.dispatch(c,p)
         if not p.get("_server_preview"):
             result.pop("details",None)
@@ -91,6 +97,8 @@ def dispatch(db, uid, p):
         result = answer(c,p) if action=="answer" else practice(db,uid,p,c)
     elif action in ("contact","rule","approve","issue","settle","credit"):
         from .trade import trade
+        if action=="issue" and "workId" in p:
+            unfinished.finish(c,p)
         result = trade(c,p)
     elif action=="journalImport":
         from .imports import batch

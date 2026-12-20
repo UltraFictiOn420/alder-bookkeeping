@@ -4,7 +4,7 @@ import {taxPanel} from './cra.js'
 export function auth(setup){
  return `<main id="main" class="welcome"><div class="welcome-brand">${brand()}<div><p class="overline">BOOKKEEPING, TOGETHER</p><h1>See where every<br>number leads.</h1><p>From your first journal entry to the month-end review. Keep client books and practice work separate.</p></div><div class="vista"></div><small>Open source &nbsp; / &nbsp; Canada + United States</small></div>
  <div class="auth"><div><div class="mobile-logo">${brand()}</div><span class="eyebrow">ALDER BOOKS &nbsp; / &nbsp; PORTABLE EDITION</span>
- <h1>${setup?'Create your account':'Welcome back'}</h1><p>${setup?'You’ll be the first user on this computer.':'Sign in to your private workspace.'}</p>
+ <h1>${setup?'Create your account':'Welcome back'}</h1><p>${setup?'You’ll be the first user in this portable folder.':'Sign in to your private workspace.'}</p>
  <form data-action="${setup?'setup':'login'}">
  ${input('name','Username','','text','autocomplete="username" autocapitalize="none" minlength="3" maxlength="64" placeholder="e.g. jordan"')}
  ${input('password','Passphrase','','password',`minlength="12" autocomplete="${setup?'new':'current'}-password" placeholder="At least 12 characters"`)}
@@ -20,10 +20,10 @@ export const navigation=[
 export function shell(content){
  const b=S.data?.book
  const nav=(x,i)=>`${i===8?'<div class="navlabel">LEDGER</div>':i===12?'<div class="navlabel">WORKSPACE</div>':''}${btn('go',x[0],x[1],S.page===x[0]?'nav active':'nav',x[0],S.page===x[0]?'aria-current="page"':'')}`
- return `<div class="layout"><aside>${brand()}${b?`<button class="book-switch" title="${h(b.name)}" data-act="switch"><span class="org">${h(b.name[0].toUpperCase())}</span><span><b>${h(b.name)}</b><small>${b.practice?'Practice':'Client books'} · ${b.currency}</small></span>${icon('ChevronsUpDown',16)}</button><nav>${navigation.map(nav).join('')}</nav>`:''}
+ return `<div class="layout"><aside id="navigation" aria-label="Main menu">${brand()}${b?`<button class="book-switch" title="${h(b.name)}" data-act="switch"><span class="org">${h(b.name[0].toUpperCase())}</span><span><b>${h(b.name)}</b><small>${b.practice?'Practice':'Client books'} · ${b.currency}</small></span>${icon('ChevronsUpDown',16)}</button><nav>${navigation.map(nav).join('')}</nav>`:''}
  <div class="navend">${b?[['Help','CircleHelp'],['Settings','Settings']].map(nav).join(''):''}${userMenu()}</div></aside>
  <button class="shade" data-act="menu" aria-label="Close menu"></button>
- <div class="workspace"><div class="top"><div class="row"><span class="burger">${square('menu','Menu','Menu')}</span>${b?`<button data-act="search" class="search" aria-label="Search this company">${icon('Search')}<span>Search records, tools & help</span><kbd>Ctrl K</kbd></button>`:brand()}</div>
+ <div class="workspace"><div class="top"><div class="row"><span class="burger">${btn('menu','','Menu','icon','','aria-label="Menu" aria-expanded="false" aria-controls="navigation"')}</span>${b?`<button data-act="search" class="search" aria-label="Search this company">${icon('Search')}<span>Search records, tools & help</span><kbd>Ctrl K</kbd></button>`:brand()}</div>
  <div class="row">${b?`<button class="mode ${b.practice?'practice':''}" data-act="switch">${icon(b.practice?'GraduationCap':'Building2')}${b.practice?'Practice mode':'Client books'}${icon('ChevronDown',14)}</button><span class="divide"></span>${square('go','CircleHelp','Help','Help')}${can()?btn('new','New entry','Plus','primary'):''}`:btn('logout','Sign out','LogOut','plain')}</div></div>
  <main id="main" tabindex="-1">${b?`<div class="mobile-company">${btn('switch',b.name,'Building2','link')}</div>`:''}${content}</main></div></div>`
 }
@@ -82,7 +82,7 @@ export function overview(){
   [overdue.length,'Overdue invoices','Sales','Clock3','coral'],[bills.length,'Bills to pay','Purchases','ReceiptText','gold'],
   [rows,'Unmatched bank rows','Banking','Landmark','blue'],[tasks.length,'Open tasks','Review','ListChecks','lilac']
  ]
- const alerts=work.map(([num,title,page,ic,cl])=>`<button class="workrow" data-act="go" data-val="${page}"><span class="tile ${cl}">${icon(ic)}</span>${title}<b>${num}</b>${icon('ChevronRight',16)}</button>`).join('')
+ const alerts=work.map(([num,title,page,ic,cl])=>`<button class="workrow" data-act="attention" data-val="${page}"><span class="tile ${cl}">${icon(ic)}</span>${title}<b>${num}</b>${icon('ChevronRight',16)}</button>`).join('')
  const metrics=[['Cash balance',v.cash,'Wallet','Cash movement','As of '+date(S.end),''],['Receivables',v.ar,'ArrowDownLeft','Receivables aging',overdue.length+' overdue','blue'],
  ['Payables',v.ap,'ArrowUpRight','Payables aging',bills.length+' unpaid bills','gold'],['Net income',v.profit,'TrendingUp','Income statement','Selected period','lilac']]
  const periodLines=S.data.lines.filter(l=>l.day>=S.start&&l.day<=S.end)

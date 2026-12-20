@@ -43,6 +43,7 @@ export function issue(kind,source=null){
  select('tax','Tax treatment',[['','Choose treatment'],...rules,...d.treatments])+input('evidence','Tax basis / evidence')+
  (d.book.country==='CA'&&!sale?full('<label class="check"><input type="checkbox" name="recover">Claim all eligible GST/HST or QST on this purchase. I verified eligibility.</label>'):'')+
  full(optional('tag','Project / department',source?.data.tag||''))+full(note('Use Tax centre to set up approved rates. Verify the tax evidence and registration before posting.')),review,true)
+ if(!source)$('dialog form footer').insertAdjacentHTML('afterbegin',btn('storeWork','Save unfinished draft','FileText','outline'))
  if(source){
   updateTotal();for(const x of all('#items input'))x.readOnly=true
   for(const x of all('#items select,#dialog [name=contact],#dialog [name=currency]'))for(const o of x.options)o.disabled=!o.selected

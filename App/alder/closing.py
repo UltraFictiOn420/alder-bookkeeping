@@ -94,3 +94,26 @@ def tax_settlement(c,p):
     c.event("Tax remittance",when,dict(amount=amount,recovery=recovery),ref,j)
     return {"journal":j}
 
+
+def guard_lock(c,cutoff):
+    """Never let an ordinary lock strand a required close, even across multiple years."""
+    from collections import defaultdict
+    month=int(c.info["config"]["fiscal"])
+    entries=c.db.execute("""SELECT j.day,l.code,sum(l.amount) AS amount
+        FROM journals j JOIN lines l ON l.journal=j.id AND l.book=j.book
+        JOIN accounts a ON a.code=l.code AND a.book=l.book
+        WHERE j.book=? AND j.sealed=1 AND j.day<=? AND a.kind IN ('Revenue','Expense')
+        GROUP BY j.day,l.code ORDER BY j.day""",(c.id,cutoff))
+    years=defaultdict(lambda:defaultdict(int))
+    for row in entries:
+        dt=date.fromisoformat(row["day"])
+        end=(date(dt.year+int(dt.month>=month),month,1)-timedelta(days=1)).isoformat()
+        years[end][row["code"]]+=row["amount"]
+    balances=defaultdict(int)
+    for end,activity in sorted(years.items()):
+        for code,value in activity.items():
+            balances[code]+=value
+        if c.info["locked"]<end<=cutoff and any(balances.values()):
+            raise_lock="Year-end "+end+" has unclosed income or expenses. Open Review and use Year-end closing first, or lock only through an earlier date."
+            require(False,raise_lock)
+

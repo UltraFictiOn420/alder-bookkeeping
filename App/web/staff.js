@@ -1,4 +1,5 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
+import {rateTable,payDateInput,periodReview,payReview,breakdown} from './payterms.js'
 import {taxRow,calcChoice,toggleRow,receipt,taxFile} from './cra.js'
 
 const name=p=>p.first+' '+p.last
@@ -73,8 +74,8 @@ function profile(id,tab='Profile'){
  let body=''
  if(tab==='Profile')body='<h3>Personal & contact</h3>'+pairs([['Legal name',[p.first,p.middle,p.last].filter(Boolean).join(' ')],['Preferred name',p.preferred],['Pronouns',p.pronouns],['Birth date',fmt(p.birth)],['Email',p.email||'—'],['Phone',p.phone||'—'],['Mobile',p.mobile],['Address',[p.unit,p.street,p.city,p.homeRegion,p.postal,p.homeCountry].filter(Boolean).join(', ')],['Emergency contact',p.emergencyName||'—'],['Relationship',p.relationship],['Emergency number',p.emergencyPhone]])+
  '<h3>Employment</h3>'+pairs([['Status',p.status],['Category',p.category],['Hired',fmt(p.hire)],['Last day',p.end&&fmt(p.end)],['Position',p.job||'—'],['Manager',p.manager],['Department',p.department],['Work location',p.location],['Employment region',p.region],['Local jurisdiction',p.locality],['Cost centre',p.costCentre],['Next review',p.reviewDate&&fmt(p.reviewDate)],['Notes',p.notes]])
- if(tab==='Pay & tax')body='<h3>Compensation</h3>'+pairs([[p.basis==='Salary'?'Annual salary':'Hourly rate',cash(p.rate)],['Overtime per hour',cash(p.otRate)],['Pay schedule',p.cycle],['Standard weekly hours',minor(p.standard)],['Payment method',p.method],['Bank ending',p.bankLast?'•••• '+p.bankLast:''],['Benefits plan',p.benefitPlan],['Provider reference',p.provider],['Tax classification',p.classification],['Filing status',p.filingStatus],['Tax locality',p.taxLocality],[ca?'SIN ending':'SSN ending',p.govLast?'••• '+p.govLast:'—'],[ca?'TD1 received':'W-4 received',fmt(p.federalForm)],[ca?'Regional form received':'State form received',fmt(p.regionalForm)]])+leaveGrid([p])
- if(tab==='Pay & tax')body+=taxFile(id)
+ if(tab==='Pay & tax')body='<h3>Latest compensation on file</h3>'+pairs([[p.basis==='Salary'?'Annual salary':'Hourly rate',cash(p.rate)],['Overtime per hour',cash(p.otRate)],['Pay schedule',p.cycle],['Standard weekly hours',minor(p.standard)],['Payment method',p.method],['Bank ending',p.bankLast?'•••• '+p.bankLast:''],['Benefits plan',p.benefitPlan],['Provider reference',p.provider],['Tax classification',p.classification],['Filing status',p.filingStatus],['Tax locality',p.taxLocality],[ca?'SIN ending':'SSN ending',p.govLast?'••• '+p.govLast:'—'],[ca?'TD1 received':'W-4 received',fmt(p.federalForm)],[ca?'Regional form received':'State form received',fmt(p.regionalForm)]])+leaveGrid([p])
+ if(tab==='Pay & tax')body+=rateTable(p)+taxFile(id)
  if(tab==='Time & leave')body=leaveGrid([p])+timeGrid(S.data.timeRows.filter(t=>t.staff==id))+table(['Date','Leave bank','#Adjustment','Reason'],mine('Leave change',id).map(e=>[fmt(e.day),h(e.data.bank),minor(e.data.hours),h(e.data.note)]),'No manual leave adjustments.')
  if(tab==='Pay stubs')body=payGrid(mine('Pay detail',id))
  if(tab==='Files & notes')body=`<div class="row">${action('personnelFile','Attach file',id)+action('staffNote','Add note',id)}</div>`+filesGrid(mine('Personnel file',id))+table(['Date','Subject','Notes'],mine('Employee memo',id).map(e=>[fmt(e.day),h(e.data.topic),h(e.data.note)]),'No notes recorded.')
@@ -97,7 +98,7 @@ function editEmployee(id){
  section('Identity & job')+field('code','Employee number *',true,'text',id?'readonly':'placeholder="EMP-003" maxlength="25"')+pick('status','Status *',['Active','On leave','Inactive','Terminated'])+
  field('first','Legal first name *',true)+field('last','Legal last name *',true)+opt('job','Job title')+opt('department','Department')+
  input('hire','Hire date *',p.hire||iso(),'date')+dt('end','Last day of work')+select('region','Employment region *',S.session.regions[b.country],p.region||b.region)+pick('category','Employee type *',['Full-time','Part-time','Temporary','Seasonal','Casual'])+
- section('Pay terms','Enter a full annual salary or the regular hourly rate in '+b.currency+'.')+
+ payDateInput(id)+section('Pay terms','Enter a full annual salary or the regular hourly rate in '+b.currency+'.')+
  pick('basis','Pay basis *',['Hourly','Salary'])+money('rate','Hourly rate or annual salary *',true)+pick('cycle','Pay frequency *',['Biweekly','Weekly','Twice monthly','Monthly'])+pick('method','Payment method *',[ca?'Cheque':'Check','Direct deposit','Cash','Other'])+money('otRate','Overtime rate per hour')+money('standard','Standard hours per week')+
  more('Contact, address & emergency',opt('middle','Middle name')+opt('preferred','Preferred name')+opt('pronouns','Pronouns')+dt('birth','Date of birth')+field('email','Email',false,'email')+opt('phone','Phone')+opt('mobile','Mobile')+opt('street','Street address')+opt('unit','Unit / suite')+opt('city','City')+opt('homeRegion','Province or state')+opt('postal','Postal / ZIP code')+opt('homeCountry','Country')+opt('emergencyName','Emergency contact')+opt('relationship','Relationship')+opt('emergencyPhone','Emergency phone'))+
  more('Workplace, benefits & review',opt('manager','Reports to')+opt('location','Work location')+opt('locality','Local jurisdiction')+opt('costCentre','Cost centre')+opt('benefitPlan','Benefits plan')+dt('reviewDate','Next review date')+full(opt('notes','Profile notes')))+
@@ -112,9 +113,9 @@ function payRun(id){
  if(!list.length)return modal('No eligible employees',note('Add an employee or review the employment status before running payroll.')+add('employee','Add employee'))
  const side=k=>full('<h3>'+ (k==='employee'?'Employee deductions':'Employer contributions')+'</h3>')+S.data[k].map(x=>amt(x,k+'_'+x,'',true)).join('')
  const members=list.map(p=>`<section class="payrow" data-person="${p.id}">
- <label class="check"><input type="checkbox" ${id?'checked':''}><b>${h(name(p))} · ${h(p.code)}</b> ${h(p.cycle)} · ${cash(p.rate)} / ${p.basis==='Salary'?'year':'hour'}</label>
+ <label class="check"><input type="checkbox" ${id?'checked':''}><b>${h(name(p))} · ${h(p.code)}</b> <span data-basis></span></label>
  <p class="caption" data-earned></p><fieldset class="fields" ${id?'':'hidden disabled'}>
- ${taxRow(p)}${amt('Bonus or other earnings','otherPay','',true)+amt('Signed adjustment','adjustment','',true)+input('note','Explanation for extra pay or adjustment','','text','data-opt maxlength="180"')+input('tag','Cost centre',p.costCentre,'text','data-opt maxlength="60"')}
+ ${taxRow(p)}${periodReview()}${amt('Bonus or other earnings','otherPay','',true)+amt('Signed adjustment','adjustment','',true)+input('note','Reason for irregular or extra pay','','text','data-opt maxlength="180"')+input('tag','Cost centre',p.costCentre,'text','data-opt maxlength="60"')}
  ${amt('Vacation accrued in hours','vacationCredit',minor(p.vacationCredit),true)+amt('Sick time accrued in hours','sickCredit',minor(p.sickCredit),true)}
  ${side('employee')+side('employer')}</fieldset></section>`).join('')
  form('payRun','Run payroll',input('ref','Unique run reference','','text','maxlength="45" placeholder="PAY-001"')+select('bank','Pay from',bankList())+input('start','Period from',dayAgo(13),'date')+input('end','Period through',iso(),'date')+input('day','Pay date',iso(),'date')+full(note('Select up to 40 employees. Only approved time is paid. Salary covers a full pay cycle including paid leave. Add a signed adjustment for a partial period. Blank amounts count as zero.'))+full(members)+full('<label class="check"><input type="checkbox" name="verified" required value="yes">I checked earnings and inputs. I will verify deductions, contributions and net pay in the preview before posting.</label>')+full(note('Review each employee’s components and the journal. File, remit and pay separately.')),'Review payroll',true)
@@ -128,6 +129,7 @@ export function refreshPay(){
   const p=who(row.dataset.person),field=$('fieldset',row)
   field.disabled=field.hidden=!$('input[type=checkbox]',row).checked
   toggleRow(row,p,el.elements.day.value)
+  payReview(row,p,from,to)
   const time=S.data.timeRows.filter(t=>t.staff===p.id&&t.day>=from&&t.day<=to)
   const approved=time.filter(t=>t.status==='Approved')
   const hours=k=>totals(approved,t=>t[k])
@@ -138,7 +140,7 @@ export function refreshPay(){
 export function staffValues(el,p){
  const group=(row,k)=>Object.fromEntries(S.data[k].map(x=>[x,row[k+'_'+x]]))
  p.staff=all('.payrow',el).filter(row=>!$('fieldset',row).disabled).map(row=>{
-  const person=who(row.dataset.person),fields=Object.fromEntries(all('fieldset input',row).filter(x=>!x.disabled).map(x=>[x.name,x.value.trim()]))
+  const person=who(row.dataset.person),fields=Object.fromEntries(all('fieldset input,[name=periodChoice]',row).filter(x=>!x.disabled).map(x=>[x.name,x.value.trim()]))
   return {...calcChoice(row),id:person.id,version:person.revision,employee:group(fields,'employee'),employer:group(fields,'employer'),...Object.fromEntries(Object.entries(fields).filter(([k])=>!k.includes('_')))}
  })
  for(const k of Object.keys(p))if(!['start','end','day','ref','bank','verified','staff'].includes(k))delete p[k]
@@ -146,11 +148,11 @@ export function staffValues(el,p){
 }
 export function payPreview(details,summary){
  if(!details)return ''
- return table(['Employee','#Base','#OT','#Leave','#Other / adj.','#Gross','#Deductions','#Employer','#Net'],[...details.map(d=>[h(d.name),...[d.base,d.otPay,d.leavePay,BigInt(d.otherPay)+BigInt(d.adjustment),d.gross,d.withheld,d.extra,d.net].map(x=>cash(x))]),['Total','','','','',...[summary.gross,summary.withheld,summary.extra,summary.net].map(x=>cash(x))]])+details.map(d=>`<details><summary>${h(d.name)} · components</summary>${parts(d)}</details>`).join('')
+ return table(['Employee','#Base','#OT','#Leave','#Other / adj.','#Gross','#Deductions','#Employer','#Net'],[...details.map(d=>[h(d.name),...[d.base,d.otPay,d.leavePay,BigInt(d.otherPay)+BigInt(d.adjustment),d.gross,d.withheld,d.extra,d.net].map(x=>cash(x))]),['Total','','','','',...[summary.gross,summary.withheld,summary.extra,summary.net].map(x=>cash(x))]])+details.map(d=>`<details ${d.payTerms?.length>1||d.periodChoice?'open':''}><summary>${h(d.name)} · components</summary>${parts(d)}</details>`).join('')
 }
 function parts(d){
  const list=(key,label)=>Object.entries(d[key]).filter(([,n])=>Number(n)).map(([k,n])=>[label,h(k),cash(n)])
- return table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')+receipt(d)
+ return breakdown(d)+table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')+receipt(d)
 }
 function stub(id){
  const e=eventBy(id),d=e.data,run=eventBy(d.batch)
@@ -161,7 +163,7 @@ function stub(id){
  <h3>${h(d.name)} · ${h(d.code)}</h3><p>${fmt(d.start)} – ${fmt(d.end)} · ${h(d.department)} ${h(d.region)} · ${h(d.cycle)}</p>
  <div class="spread"><b>Paid ${fmt(e.day)} · ${h(d.method)}</b><h2>Net ${cash(d.net)}</h2></div>
  ${reversal?note('Reversed on '+fmt(reversal.day)+' · '+reversal.data.reason):''}
- ${table(['Earnings','Hours','#Basis','#Pay'],[[d.basis,minor(d.regular),cash(d.rate)+(d.basis==='Salary'?' / year':' / hr'),cash(d.base)],['Overtime',minor(d.overtime),cash(d.otRate),cash(d.otPay)],['Vacation / sick',minor(d.vacation)+' / '+minor(d.sick),d.basis==='Salary'?'In salary':'Hourly',cash(d.leavePay)],['Other earnings','','',cash(d.otherPay)],['Adjustment','','',cash(d.adjustment)]])}
+ ${table(['Earnings','Hours','#Basis','#Pay'],[[d.basis,minor(d.regular),d.rateSegments?.length>1&&d.basis==='Hourly'?'See rates below':cash(d.rate)+(d.basis==='Salary'?' / year':' / hr'),cash(d.base)],['Overtime',minor(d.overtime),d.rateSegments?.length>1?'See rates below':cash(d.otRate),cash(d.otPay)],['Vacation / sick',minor(d.vacation)+' / '+minor(d.sick),d.basis==='Salary'?'In salary':'Hourly',cash(d.leavePay)],['Other earnings','','',cash(d.otherPay)],['Adjustment','','',cash(d.adjustment)]])}
  ${d.note?note(d.note):''}${parts(d)}
  ${table(['Totals','#Gross','#Deductions','#Employer','#Net'],[['This statement',...['gross','withheld','extra','net'].map(k=>cash(d[k]))],['YTD through pay date',...['gross','withheld','extra','net'].map(k=>cash(totals(ytd,x=>x.data[k])))]])}
  <p>Leave accrued in hours · Vacation ${minor(d.vacationCredit)} · Sick ${minor(d.sickCredit)}</p><small>Employee runs only. Employer contributions are separate from take-home pay. Evaluation statement.</small></div>

@@ -292,7 +292,7 @@ def stage(c,p):
             require(job and p.get("token")==job["token"],"This review expired. Check the source again.")
         elif a=="checkRates":
             existing=JOBS.get(k)
-            if existing and (existing.get("pending") or now-existing["start"]<10):
+            if existing and existing["source"]=="CRA HTTPS" and (existing.get("pending") or now-existing["start"]<10):
                 job=existing
             else:
                 job=dict(start=now,token=secrets.token_hex(16),source="CRA HTTPS",pending=True)

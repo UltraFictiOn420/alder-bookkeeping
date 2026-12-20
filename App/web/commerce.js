@@ -6,7 +6,7 @@ const newBtn=(a,t,v='')=>can()?btn(a,t,'Plus','outline',v):''
 const orderStatus=e=>evt('Order closed').find(x=>x.parent===e.id)?.data||{status:e.data.kind==='Quote'&&e.data.expires<iso()?'Expired':'Open'}
 const field=(k,l,v='')=>input(k,l,v,'text','data-opt maxlength="180"')
 const dateIn=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)}
-function itemRow(sale,x){
+export function itemRow(sale,x){
  return `<div class="itemrow"><div class="itemname">${input('item','Description',x?.item||'','text','maxlength="150"')}${select('code','Account',itemAccount(sale),x?.code||(sale?'4100':'5100'))}</div>
  <div class="itemnums">${amt('Quantity','qty',x?minor(x.qty):'1')+amt('Unit price','price',x?minor(x.price):'')+amt('Discount %','discount',x?minor(x.discount):'0',true)}<output>—</output>${square('deleteItem','X','Remove item')}</div></div>`
 }

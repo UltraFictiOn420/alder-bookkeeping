@@ -67,6 +67,7 @@ function build(){
  }
  if(D.rates&&can())for(const t of D.rates.editions)put('Actions','T4127 edition '+t.edition,t.day+' to '+t.until,'seeRate',String(t.edition),'CRA payroll tax tables CPP EI Canada '+t.hash,7)
  for(const x of D.cheques?.register||[])put('Records','Cheque #'+x.serial+' · '+x.payee,x.day+' · '+cash(x.amount)+' · '+x.state,'stockDetail',x.id,[x.ref,x.memo,x.kind,x.bank,x.reason,'check',minor(x.amount)].join(' '),13)
+ for(const w of D.unfinished||[])put('Records',w.fields.ref||'Untitled '+w.kind,'Unfinished '+w.kind.toLowerCase()+' · '+(w.fields.memo||w.items[0]?.item||'Resume editing'),'resumeWork',w.workId,['draft unfinished resume',w.kind,...Object.values(w.fields),...w.items.map(r=>r.item)].join(' '),13)
  for(const plan of D.plans)put('Records',plan.name,plan.kind+' · '+plan.frequency+' · '+(plan.next||'Closed'),'planView',plan.id,'repeat draft recurring schedule',10)
  for(const b of S.session.books)put('Settings',b.name,b.id===S.id?'Current business · Settings':'Switch business · '+b.currency,b.id===S.id?'go':'choose',b.id===S.id?'Settings':b.id,b.id===S.id?words(D.book):b.region)
  for(const m of D.members)put('Settings',m.name,m.role+' · Company access','go','Settings','role login member account')
@@ -87,7 +88,7 @@ function build(){
  for(const e of [...D.events].reverse()){
   const d=e.data,par=lookup.get(e.parent),p=people.get(e.parent),[a,id]=destination(e)
   if(e.kind==='Employee')continue
-  const label=[d.kind,e.ref||d.topic,d.name||d.memo||p&&p.first+' '+p.last].filter(Boolean).join(' · ')
+  const label=[d.kind,(e.kind==='Bank row'&&d.reference)||e.ref||d.topic,d.name||d.memo||p&&p.first+' '+p.last].filter(Boolean).join(' · ')
   const cat=({Invoice:'Sales & bills',Bill:'Sales & bills',Expense:'Sales & bills',Payment:'Sales & bills',Credit:'Sales & bills',Customer:'People',Supplier:'People',Order:'Sales & bills',File:'Files','Personnel file':'Files','Bank row':'Bank',Reconciliation:'Bank',Task:'Tasks',Completed:'Tasks',Rule:'Tax',Approval:'Tax','Pay detail':'Payroll','Time record':'Payroll',Payroll:'Payroll',Remittance:'Payroll'})[e.kind]||(p?'People':'Records')
   const doc=active.get(e.id)
   const amt=d.gross??d.amount??d.original??d.value
