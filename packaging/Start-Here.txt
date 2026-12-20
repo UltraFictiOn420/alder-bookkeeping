@@ -1,0 +1,80 @@
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.1.0
+=========================================================
+
+Take the whole folder with you. No installation or internet connection
+is required. This is an evaluation build. Use fictional records only.
+
+FIRST USE
+
+1. In Windows, extract the entire ZIP onto a writable USB drive.
+   Keep the App, Books and Backups folders beside Alder Books.exe.
+   Do not open the program from inside the ZIP.
+
+2. Double-click Alder Books.exe on the drive. Windows may hide the .exe
+   extension. The program has a green leaf icon. The launcher is unsigned.
+   Only use a trusted copy and a computer that permits portable software.
+
+3. The app opens in your default browser. The address starts with
+   http://127.0.0.1 and works offline. Keep the small Alder window open.
+   Use Open books to reopen the browser tab if you close it.
+
+4. Create your own login. Keep your passphrase safe. Choose a Practice
+   company to explore sample records, or New business for an empty ledger.
+   You can use the same login when you move the folder to another PC.
+   The app does not look for or copy existing records from the host PC.
+
+BEFORE UNPLUGGING
+
+1. Finish the transaction you are entering. Use Save copy in the small
+   window to make an extra backup on another trusted drive. Pick a NEW
+   filename. An automatic backup on this USB cannot help if it is lost.
+
+2. Sign out of Alder and close its browser tabs.
+
+3. Click Back up & exit in the small Alder window. This closes the local
+   service, clears sessions and verifies the books and backup. Wait for
+   the window to close. If a warning appears, check the drive, permissions
+   and free space and confirm a backup before relying on it.
+
+4. Use Eject in Windows. Wait for Windows to confirm before unplugging.
+   Never move or copy the open database while the program is running.
+
+ON THE NEXT PC
+
+Plug in the drive and double-click Alder Books.exe in the same folder.
+The drive letter can change. Your logins, companies, transactions, files
+and practice progress travel in Books\Alder.sqlite3. Use one PC at a time.
+Keep the complete folder together. Do not sync two active copies.
+
+COMPATIBILITY AND PRIVACY
+
+Designed for a trusted 64-bit Intel or AMD PC running Windows 10 or 11
+with the built-in .NET Framework and an up-to-date browser such as Edge
+or Chrome. The app includes its own Python and SQLite runtime. No admin
+rights are requested. Work or school policies can block USB software or
+unsigned applications. Respect those restrictions.
+
+This is a local app using the computer's browser. A PC may retain browsing
+history, saved logins, downloads, printouts and other traces. Decline
+password saving on shared computers. Use only computers you trust.
+
+The sign-in protects access through Alder. The files and backups are not
+encrypted by this app. Protect the drive separately. A lost drive or an
+unsafe PC could expose the contents. This evaluation build does not have
+independent financial, tax or security sign-off for live client information.
+
+TROUBLESHOOTING
+
+- Nothing opens in the browser. Keep the launcher running and choose
+  Open books. Confirm a modern default browser is available.
+- The drive is full or read-only. Close the app and copy the entire
+  folder to writable storage with space for a backup. Do not discard
+  your only copy. A backup may require as much space as the database.
+- The app reports a missing ledger. Do not start another set of books
+  in that folder. See Backups\Recovery.txt.
+- To transfer a test ledger from the previous local version, follow
+  Backups\Recovery.txt. Never merge folders containing different ledgers.
+
+Alder Books Portable | 15 December 2026
+Application source, notices, developer notes and tests are under App.
+

@@ -1,0 +1,14 @@
+{
+  "notice": "Review candidates only. Ordinary taxable supplies, subject to place-of-supply evidence. Provincial charges, rebates and special rules require separate review.",
+  "country": "CA",
+  "source": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-place-supply.html",
+  "verified": "2026-12-14",
+  "version": "CRA-window-2026.12",
+  "windows": [
+    {"regions": ["AB","BC","MB","NT","NU","QC","SK","YT"], "type": "GST", "rate": "5", "day": "2025-01-01", "end": "2026-12-31"},
+    {"regions": ["ON"], "type": "HST", "rate": "13", "day": "2025-01-01", "end": "2026-12-31"},
+    {"regions": ["NB","NL","PE"], "type": "HST", "rate": "15", "day": "2025-01-01", "end": "2026-12-31"},
+    {"regions": ["NS"], "type": "HST", "rate": "15", "day": "2025-01-01", "end": "2025-03-31"},
+    {"regions": ["NS"], "type": "HST", "rate": "14", "day": "2025-04-01", "end": "2026-12-31"}
+  ]
+}

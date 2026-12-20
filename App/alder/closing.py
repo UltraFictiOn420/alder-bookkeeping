@@ -1,0 +1,96 @@
+"""Fiscal close, related-party advances and management combinations."""
+from datetime import date, timedelta
+import secrets
+from .core import Book, day, field, money, require
+from .service import trial
+
+
+def fiscal_close(c,p):
+    c.allow("Owner")
+    end=day(p.get("day"))
+    following=date.fromisoformat(end)+timedelta(days=1)
+    require(end<=date.today().isoformat() and following.day==1 and following.month==c.info["config"]["fiscal"],
+            "Select a completed fiscal year-end, immediately before the first fiscal month.")
+    require(p.get("confirm")=="CLOSE","Type CLOSE to transfer all open earnings and lock through year-end.")
+    balances=trial(c,end)
+    lines=[(k,-v) for k,v in balances.items() if v and c.accounts[k]["kind"] in ("Revenue","Expense")]
+    require(lines,"There are no unclosed income or expense balances.")
+    result=sum(v for k,v in lines)
+    if result:
+        lines.append(("3100",-result))
+    j=c.post(end,"Transfer unclosed income and expenses to retained earnings","Closing",lines)
+    c.event("Year close",end,dict(earnings=result),end,j)
+    c.db.execute("UPDATE books SET locked=? WHERE id=?",(end,c.id))
+    c.audit("Year-end lock",end)
+    return {"journal":j}
+
+
+def other_book(c,ident):
+    c.allow("Owner")
+    other=Book(c.db,c.user,ident)
+    other.allow("Owner")
+    require(c.id!=other.id and not c.info["practice"] and not other.info["practice"],
+            "Select two distinct client ledgers. Practice records are excluded.")
+    require(c.info["currency"]==other.info["currency"],"A combined view needs matching functional currencies.")
+    return other
+
+
+def advance(c,p):
+    other=other_book(c,p.get("other"))
+    amount=money(p.get("amount"))
+    when=day(p.get("day"))
+    ref=field(p,"ref",60)
+    memo=field(p,"memo",100)
+    a=c.post(when,ref+" · Advance to "+other.info["name"]+" · "+memo,"Intercompany",
+             [("1150",amount),("1000",-amount)])
+    b=other.post(when,ref+" · Advance from "+c.info["name"]+" · "+memo,"Intercompany",
+                 [("1000",amount),("2050",-amount)])
+    pair=secrets.token_hex(16)
+    for source,target,j,sign in [(c,other,a,1),(other,c,b,-1)]:
+        source.event("Advance",when,dict(other=target.id,amount=amount*sign,pair=pair),ref,j)
+    return {"journal":a,"otherJournal":b}
+
+
+def combine(c,p):
+    other=other_book(c,p.get("other"))
+    end=day(p.get("end"))
+    first,second=trial(c,end),trial(other,end)
+    balances={}
+    for entity,target in [(c,other),(other,c)]:
+        balances[entity.id]={x["data"]["pair"]:x["data"]["amount"] for x in entity.events("Advance")
+                             if x["day"]<=end and x["data"]["other"]==target.id}
+    a,b=balances[c.id],balances[other.id]
+    require(a=={k:-v for k,v in b.items()},"The two books have unmatched advances. Review the pair first.")
+    eliminate=sum(abs(v) for v in a.values())
+    items=[]
+    for code in sorted(set(first)|set(second)):
+        x,y=first.get(code,0),second.get(code,0)
+        if code in c.accounts and code in other.accounts:
+            left,right=c.accounts[code],other.accounts[code]
+            require(left["kind"]==right["kind"] and (left["name"]==right["name"] or code in ("1000","1300","2100")),
+                    f"Map account {code} consistently before combining these books.")
+        adj={"1150":-eliminate,"2050":eliminate}.get(code,0)
+        if x or y:
+            items.append([code,(c.accounts.get(code) or other.accounts[code])["name"],x,y,adj,x+y+adj])
+    require(sum(r[-1] for r in items)==0,"Combined ledger did not balance.")
+    return dict(rows=items,pairs=len(a),name=other.info["name"],eliminated=eliminate)
+
+
+def tax_settlement(c,p):
+    c.allow("Owner","Reviewer")
+    when=day(p.get("day"))
+    ref=field(p,"ref",60)
+    amount=money(p.get("amount"))
+    bank=c.account(p.get("bank"),controls=["bank"])
+    recovery=money(p.get("recovery","0"),zero=True)
+    require(not recovery or c.info["country"]=="CA","This jurisdiction has no Canadian input tax control.")
+    balances=trial(c,when)
+    require(amount+recovery<=-balances["2100"] and recovery<=balances["1300"],
+            "Check the tax payable, eligible recoverable amount and remittance date.")
+    lines=[("2100",amount+recovery),(bank,-amount)]
+    if recovery:
+        lines.append(("1300",-recovery))
+    j=c.post(when,ref+" · "+field(p,"memo"),"Tax remittance",lines)
+    c.event("Tax remittance",when,dict(amount=amount,recovery=recovery),ref,j)
+    return {"journal":j}
+

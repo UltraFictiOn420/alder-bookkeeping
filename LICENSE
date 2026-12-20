@@ -1,0 +1,24 @@
+Alder Books
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+Copyright (C) 2026 Alder Books contributors
+
+This program is free software. You may redistribute it and modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License or, at your option,
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY, including the implied warranties of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for details.
+
+The full license terms are incorporated by reference and available at
+https://www.gnu.org/licenses/agpl-3.0.html
+Plain text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+This source package supplies the corresponding source. Keep the notices and
+make the complete source available to users of modified network versions.
+Include the unmodified complete license text before external redistribution.
+
+The icons in web/icons.js are separately licensed. See licenses/Lucide.txt.
+This notice is not a substitute for the complete license terms.

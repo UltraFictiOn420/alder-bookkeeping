@@ -1,0 +1,5 @@
+reference,date,kind,description,account,debit,credit,dimension
+OPEN-01,2025-01-01,Opening,Founder contribution,1000,10000.00,,Main
+OPEN-01,2025-01-01,Opening,Founder contribution,3000,,10000.00,Main
+FEE-01,2025-01-03,Journal,Account fee,5800,10.50,,Main
+FEE-01,2025-01-03,Journal,Account fee,1000,,10.50,Main

@@ -1,0 +1,7 @@
+# Match the exact bytes shipped in the Windows archive, including line endings.
+* -text
+*.ico binary
+*.png binary
+*.svg diff
+*.py diff=python
+*.cs diff=csharp

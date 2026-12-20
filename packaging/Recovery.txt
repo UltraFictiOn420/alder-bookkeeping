@@ -1,0 +1,29 @@
+BACKUPS AND RECOVERY
+
+Each successful Back up & exit writes a verified snapshot named for the
+day. A later exit on the same date replaces that day's automatic snapshot.
+Save copy creates an additional time-stamped snapshot and lets you save it
+elsewhere. Backups are unencrypted. Store them privately.
+
+Recover into a fresh copy so the original remains available.
+
+1. Close all copies of Alder. Preserve the original portable folder.
+2. Extract the original portable ZIP into a different, empty folder on a
+   trusted drive. Do not open the new executable yet.
+3. Copy a known good .sqlite3 backup into the new Books folder. Rename
+   the copy to Alder.sqlite3. Check the full name with file extensions
+   visible. Do not overwrite any existing ledger.
+4. Launch Alder Books.exe in the new folder. Use the credentials that
+   belonged to the backup, including the authenticator if enabled.
+5. Check the most recent entries, trial balance and a sample attachment.
+   Keep the original until you have confirmed the new copy.
+
+The original local edition used the same schema. To bring test records
+across, make a verified backup with its documented --backup command, then
+use steps 2 through 5. A backup replaces a whole database in a new folder.
+It does not merge individual transactions.
+
+If the drive was disconnected unexpectedly, keep the entire affected
+folder together, including any journal sidecar. Preserve a copy before
+attempting repair or recovery. Never discard your only original.
+

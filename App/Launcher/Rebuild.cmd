@@ -1,0 +1,5 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+"%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /debug- /win32icon:"Alder.ico" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /out:"..\..\Alder Books.exe" Launcher.cs
+exit /b %errorlevel%

@@ -1,0 +1,11 @@
+This folder is used by Alder Books Portable.
+
+Alder.sqlite3 includes every login, business, journal, document attachment
+and practice record. It is created on first use. Keep the folder intact.
+Leave the small lock and marker files in place. An existing lock file does
+not by itself mean the app is running.
+
+To move between computers, use the same complete Alder Portable folder.
+Use Back up & exit and then Windows Eject before removing the USB drive.
+Use Save copy to keep a separate backup elsewhere.
+

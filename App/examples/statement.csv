@@ -1,0 +1,3 @@
+date,description,amount,reference
+2025-01-01,Opening deposit,10000.00,DEP-001
+2025-01-03,Account fee,-10.50,FEE-001
