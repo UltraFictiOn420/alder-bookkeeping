@@ -1,5 +1,14 @@
 # Change history
 
+## 0.3.2 — 20 December 2026
+
+- Review pending hours and statement rows before locking a period or closing the year. Recheck at confirmation. Resolve earlier stranded records with a separate authorized action and reason.
+- Close larger charts in one transaction. Manual journal limits stay in place.
+- Check dated leave and service periods. Record approved advances and offset the scheduled award.
+- Preserve supplier bill numbers and show the existing bill for a duplicate. Show later receipts and payments when viewing an earlier balance.
+- Hold imports covered by a finished statement. Record reviewed decisions and distinguish a replacement cheque from its voided original.
+- Add automated ledger, upgrade, browser and PDF checks. The database schema remains at version 1. Keep an unmodified backup when upgrading.
+
 ## 0.3.1 · 20 December 2026
 
 - New payroll cheques each have a bank line. The report uses statement dates and the selected cutoff. Earlier batches retain their original accounting.

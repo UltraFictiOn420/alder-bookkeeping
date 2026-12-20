@@ -13,6 +13,8 @@ function searchBox(label='Filter records'){
  return `<div class="filter">${icon('Search',16)}<input id="query" type="search" aria-label="${h(label)}" placeholder="${h(label)}" value="${h(S.query)}"></div>`
 }
 const toolbar=(left,right='')=>`<div class="toolbar"><div class="row">${left}</div><div class="row">${right}</div></div>`
+import {bankIssues,recoveryForm,recoverNotice} from './guard.js'
+import {tradeAction} from './settlement.js'
 import {workList} from './work.js'
 function trades(sale){
  const kind=sale?'Invoice':'Bill',part=sale?'Customer':'Supplier',expense=!sale&&S.filter==='Expenses'
@@ -26,7 +28,7 @@ function trades(sale){
  table(['Document',part,'Issued','Due','Status','#Total','#Open',''],list.reverse().map(e=>{
  const d=e.data,c=d.currency
  return [docLink(e),h(d.name),date(e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
- cash(d.gross,c)+' '+c,cash(e.open,c),e.open&&can()?btn('settle',sale?'Receive':'Pay','','outline small',e.id):lineLink(e.journal)]
+ cash(d.gross,c)+' '+c,cash(e.open,c),tradeAction(e,sale)]
  }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.'))+orderList(sale)
 }
 function contacts(){
@@ -83,20 +85,23 @@ function banking(){
  for(const x of data.cheques.register)if(x.state!=='Void'&&x.bankLine)numbers.set(x.bankLine,[...(numbers.get(x.bankLine)||[]),x.serial])
  const bankMemo=l=>(numbers.has(l.id)?'Cheque '+numbers.get(l.id).join(', ')+' · ':'')+l.memo
  const available=data.lines.filter(x=>x.code===k&&!cleared.has(x.id))
- const pendingBank=evt('Bank row').filter(x=>!matched.has(x.id))
- const rows=pendingBank.filter(x=>x.data.bank===k)
+ const pendingBank=data.bankOpen.filter(x=>!x.excluded)
+ const recover=!!S.bankRecovery&&senior()&&pendingBank.some(x=>x.bank===k&&x.held&&x.locked&&!x.late)
+ const rows=pendingBank.filter(x=>x.bank===k&&(recover?x.held&&x.locked&&!x.late:!x.held)).map(x=>eventBy(x.id))
  const last=evt('Reconciliation').filter(x=>x.data.bank===k).at(-1)
  const opening=last?.data.ending||0
  return heading('Banking','Reconcile signed statement movements to posted ledger lines.',btn('go','Cheques','Printer','outline','Cheques')+goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
- toolbar(`<select id="bank" aria-label="Bank account">${opts(list.map(([code,label])=>[code,label+' · '+pendingBank.filter(x=>x.data.bank===code).length+' pending']),k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
- panel('Statement matching',`<form data-action="reconcile" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
+ toolbar(`<select id="bank" aria-label="Bank account">${opts(list.map(([code,label])=>[code,label+' · '+pendingBank.filter(x=>x.bank===code).length+' pending']),k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
+ bankIssues(k)+
+ panel(recover?'Recover a locked statement':'Statement matching',`<form data-action="${recover?'recoverBank':'reconcile'}" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
  ${table(['Date','Description','#Amount','Matching ledger line'],rows.map(x=>{
  const choices=available.filter(l=>l.amount===x.data.amount)
  let exact=choices.filter(l=>l.day===x.day)
- return [date(x.day,true),h(x.data.memo)+'<br><small>'+h(x.data.reference||x.ref)+'</small>',cash(x.data.amount),`<select aria-label="Match ${h(x.data.reference||x.ref)}" name="row${x.id}" data-day="${x.day}" data-match="${x.id}">${opts([['','Choose a line'],...choices.map(l=>[l.id,date(l.day)+' · J'+l.journal+' '+bankMemo(l)])],exact.length===1?exact[0].id:'')}</select>`]
- }),'No unmatched statement rows. Import a CSV to start.')}
- ${can()?`<div class="inline-form">${input('day','Statement end',iso(),'date')}${amt('Signed closing balance','ending')}<button class="btn primary">Reconcile</button></div><div class="error" role="alert" hidden></div>`:''}</form>`,badge(rows.length+' pending'))+
+ return [date(x.day,true),h(x.data.memo)+'<br><small>'+h(x.data.reference||x.ref)+'</small>'+(senior()&&!recover?'<br>'+btn('bankReview','Review row','','outline small',x.id):''),cash(x.data.amount),`<select aria-label="Match ${h(x.data.reference||x.ref)}" name="row${x.id}" data-day="${x.day}" data-match="${x.id}">${opts([['','Choose a line'],...choices.map(l=>[l.id,date(l.day)+' · J'+l.journal+' '+bankMemo(l)])],exact.length===1?exact[0].id:'')}</select>`]
+ }),'No rows ready for matching. Check exceptions above or import a CSV.')}
+ ${recover?recoveryForm():''}
+ ${can()?`<div class="inline-form">${input('day','Statement end',recover?data.book.locked:iso(),'date')}${amt('Signed closing balance','ending')}<button class="btn primary">${recover?'Record recovery':'Reconcile'}</button></div><div class="error" role="alert" hidden></div>`:''}</form>`,badge(rows.length+' pending'))+
  panel('Uncleared ledger lines',table(['Date','Journal','Description','#Movement'],available.slice().reverse().map(l=>[date(l.day,true),lineLink(l.journal),h(bankMemo(l)),cash(l.amount)])))
 }
 function tax(){
@@ -142,7 +147,7 @@ function review(){
  const candidates=data.lines.filter(l=>!reviewed.includes(l.journal))
  const unfiled=candidates.filter(l=>!files.some(e=>e.journal===l.journal))
  const stats=[['AR control',v.arDifference],['AP control',v.apDifference],['Sales tax',v.taxDifference],['Input tax',v.inputDifference]]
- return heading('Review',subt(),period()+btn('assistant',S.assistant?'Hide assistant':'Local assistant','Lightbulb','outline')+add('task','Add task'))+
+ return heading('Review',subt(),period()+btn('assistant',S.assistant?'Hide assistant':'Local assistant','Lightbulb','outline')+add('task','Add task'))+recoverNotice()+
  (owner()?toolbar(btn('yearclose','Year-end closing','LockKeyhole','outline'),data.book.locked?'Locked through '+data.book.locked:'No locked periods'):'')+
  panel('Control differences',`<div class="checks">${stats.filter(([name])=>name!=='Input tax'||data.book.country==='CA').map(([n,a])=>`<div>${h(n)}${badge(cash(a),a?'red':'green')}</div>`).join('')}</div>`)+
  panel('Open tasks',table(['Due','Task','Assigned to',''],tasks.map(e=>[date(e.day,true),h(e.data.name),h(e.data.owner),can()?btn('complete','Complete','Check','outline small',e.id):'']),'No open tasks.'),
@@ -170,7 +175,7 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.3.1',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.3.2',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
  panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
  panel('My sign-in',toolbar(btn('password','Change passphrase','KeyRound','outline')+(u.protected?badge('Authenticator enabled','green'):btn('mfa','Add authenticator','ShieldCheck','outline'))+btn('logout','Sign out','LogOut','outline')))+

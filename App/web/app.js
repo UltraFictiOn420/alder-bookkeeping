@@ -1,4 +1,6 @@
 import {protect,resumeWork,storeWork,askRemoval,workKey,reviewCell,decisions} from './work.js'
+import {closeForm,inspectClose,reviewBank,recoverTime,advanceForm} from './guard.js'
+import {laterActivity,duplicateBill,eligible} from './settlement.js'
 import {documentView} from './document.js'
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
@@ -37,6 +39,7 @@ function go(where,account='',filter='All'){
  S.filter=filter
  if(where==='Reports')S.account=account
  S.page=where
+ S.bankRecovery=false
  render()
  window.scrollTo(0,0)
  $('#main')?.focus({preventScroll:true})
@@ -55,7 +58,7 @@ async function reload(id=S.id){
  const change=selected?.id!==S.id
  if(change){
   resetFilters()
-  S.page='Overview';S.assistant=false;S.lesson=1;S.bank=null;S.chequeBank=null;S.report='Income statement'
+  S.page='Overview';S.assistant=false;S.lesson=1;S.bank=null;S.bankRecovery=false;S.chequeBank=null;S.report='Income statement'
   pickRange('six')
  }
  const data=selected?await api('state',{book:selected.id,start:S.start,end:S.end}):null
@@ -115,9 +118,19 @@ function views(items){
  return JSON.parse(sessionStorage.getItem(key)||'[]')
 }
 async function action(a,v,el){
+ if(a==='settle'&&!eligible(v))return laterActivity(v)
  if(chequeAction(a,v)||await craAction(a,v))return
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
  switch(a){
+ case 'lock':case 'yearclose':closeForm(a);break
+ case 'changeCutoff':closeForm(...v.split('|'));break
+ case 'recoverTime':recoverTime(v);break
+ case 'advanceLeave':advanceForm(v);break
+ case 'bankReview':reviewBank(v);break
+ case 'goBank':S.bank=v;S.bankRecovery=false;go('Banking');break
+ case 'toggleRecovery':S.bankRecovery=!S.bankRecovery;render();break
+ case 'laterActivity':laterActivity(v);break
+ case 'openBill':await storeWork(null,reload);documentView(v);break
  case 'close':if(!protect())close();break
  case 'keepWork':$('#workPrompt').remove();($('#confirm [data-act=back]')||$('dialog [name=ref]'))?.focus();break
  case 'dropChanges':close();break
@@ -128,9 +141,8 @@ async function action(a,v,el){
  case 'menu':toggleMenu(!$('.layout').classList.contains('open'));break
  case 'attention':{
   if(v==='Banking'){
-   const used=new Set(S.data.matches.map(x=>x.bankrow))
-   const waiting=evt('Bank row').find(x=>!used.has(x.id))
-   if(waiting)S.bank=waiting.data.bank
+   const waiting=S.data.bankOpen.find(x=>!x.excluded)
+   if(waiting)S.bank=waiting.bank
   }
   go(v,'',v==='Sales'?'Overdue':v==='Purchases'?'Open':'All')
   if(v==='Review')$('.openTasks')?.scrollIntoView({block:'center'})
@@ -197,14 +209,16 @@ async function commit(p,notify=true){
  const result=await api(p.action,p)
  if(p.action==='issue'&&p.workId){S.page=p.kind==='Invoice'?'Sales':'Purchases';resetFilters();if(p.kind==='Expense')S.filter='Expenses'}
  if(p.action==='employee'){S.page='Employees';resetFilters()}
- if(['hours','timeDecision','withdrawTime'].includes(p.action)){S.page='Employees';resetFilters();S.tab='Timesheets'}
+ if(['hours','timeDecision','recoverTime','withdrawTime'].includes(p.action)){S.page='Employees';resetFilters();S.tab='Timesheets'}
  if(['payRun','cancelRun'].includes(p.action)){S.page='Payroll';resetFilters()}
  if(['savePlan','postPlan','skipPlan','stopPlan'].includes(p.action)){S.page='Accounting';resetFilters();S.tab='Drafts & recurring'}
  if(p.action==='account')S.tab='Chart of accounts'
  if(p.action==='import')S.bank=p.bank
+ if(['bankReview','recoverBank','import','reconcile'].includes(p.action))S.bankRecovery=false
  if(p.action==='reset')S.lesson=1
  if(['issueCheques','chequeState'].includes(p.action)){S.page='Cheques';S.tab='Register';S.query=''}
  await reload(result.book||S.id)
+ if(p.action==='advanceLeave')staffAction('personTab',eventBy(p.id).parent+'|Time & leave')
  if(p.action==='taxSetup')staffAction('personTab',p.id+'|Pay & tax')
  rateDone(p.action);chequeDone(p,result)
  if(['employee','staffNote','leave','personnelFile'].includes(p.action))staffAction('personTab',(p.id||result.event)+'|'+({staffNote:'Files & notes',personnelFile:'Files & notes',leave:'Time & leave'}[p.action]||'Profile'))
@@ -216,6 +230,8 @@ async function commit(p,notify=true){
 }
 async function submit(el){
  const a=el.dataset.action,fields=await values(el)
+ if(a==='reviewCutoff')return inspectClose(fields)
+ if(a==='issue'&&duplicateBill(el,fields))return
  if(a==='rateImport')return importTable(el)
  craInput(el,fields);chequeInput(el,fields)
  if(['login','setup'].includes(a)){
@@ -284,7 +300,7 @@ document.addEventListener('change',e=>run(async()=>{
  if(t.id==='report')report(v)
  if(t.id==='ledgerFilter'){S.account=v;render()}
  if(t.id==='chequeBank'){S.chequeBank=v;render()}
- if(t.id==='bank'){S.bank=v;render()}
+ if(t.id==='bank'){S.bank=v;S.bankRecovery=false;render()}
  if(t.id==='locale'){S.locale=v;sessionStorage.setItem('alder-locale',v);render()}
  if(t.id==='csvFile'&&t.files[0]){
   if(t.files[0].size>500000)throw new Error('Limit this import to 500 KB.')

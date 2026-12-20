@@ -1,4 +1,5 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
+import {advanceButton,timeAction,leaveBreakdown} from './guard.js'
 import {rateTable,payDateInput,periodReview,payReview,breakdown} from './payterms.js'
 import {taxRow,calcChoice,toggleRow,receipt,taxFile} from './cra.js'
 
@@ -20,7 +21,7 @@ const choice=(k,l,items,x)=>select(k,l,items,x)
 const status=x=>badge(x,['Active','Approved','Paid'].includes(x)?'green':['On leave','Pending'].includes(x)?'gold':'')
 const voided=e=>S.data.cancelled.includes(e.id)
 function timeGrid(times){
- return table(['Work date','Employee','Project','#Regular','#OT','#Vacation','#Sick','Status',''],times.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(t=>[btn('record',fmt(t.day),'','link',t.id),link(who(t.staff)),h(t.tag),...work.map(k=>minor(t[k])),status(t.status),t.status==='Pending'?action('timeDecision','Review',t.id):t.status==='Approved'?action('withdrawTime','Withdraw',t.id):'']),'No time here yet. Record hours for a work date, then review them before payroll.')
+ return table(['Work date','Employee','Project','#Regular','#OT','#Vacation','#Sick','Status',''],times.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(t=>[btn('record',fmt(t.day),'','link',t.id),link(who(t.staff)),h(t.tag),...work.map(k=>minor(t[k])),status(t.status),timeAction(t)]),'No time here yet. Record hours for a work date, then review them before payroll.')
 }
 function payGrid(list){
  return table(['Pay date','Employee','Period','#Gross','#Deductions','#Net',''],list.map(e=>{
@@ -29,7 +30,7 @@ function payGrid(list){
  }),'Employee statements will appear after you post a pay run.')
 }
 function leaveGrid(people){
- return table(['Employee','Accrual per run in hours','#Vacation available','#Sick available',''],people.map(p=>[link(p),minor(p.vacationCredit)+' vacation · '+minor(p.sickCredit)+' sick',minor(p.vacationBalance),minor(p.sickBalance),action('leave','Adjust hours',p.id)]))
+ return '<p class="caption">Hours through '+date(S.end,true)+'. Later changes are listed separately.</p>'+table(['Employee','Accrual per run in hours','#Vacation available','#Sick available','#Later vacation','#Later sick',''],people.map(p=>[link(p),minor(p.vacationCredit)+' vacation · '+minor(p.sickCredit)+' sick',minor(p.vacationBalance),minor(p.sickBalance),minor(p.vacationLedger.scheduled),minor(p.sickLedger.scheduled),action('leave','Adjust hours',p.id)]))
 }
 export function staffPage(){
  const payroll=S.page==='Payroll',D=S.data
@@ -76,7 +77,7 @@ function profile(id,tab='Profile'){
  '<h3>Employment</h3>'+pairs([['Status',p.status],['Category',p.category],['Hired',fmt(p.hire)],['Last day',p.end&&fmt(p.end)],['Position',p.job||'—'],['Manager',p.manager],['Department',p.department],['Work location',p.location],['Employment region',p.region],['Local jurisdiction',p.locality],['Cost centre',p.costCentre],['Next review',p.reviewDate&&fmt(p.reviewDate)],['Notes',p.notes]])
  if(tab==='Pay & tax')body='<h3>Latest compensation on file</h3>'+pairs([[p.basis==='Salary'?'Annual salary':'Hourly rate',cash(p.rate)],['Overtime per hour',cash(p.otRate)],['Pay schedule',p.cycle],['Standard weekly hours',minor(p.standard)],['Payment method',p.method],['Bank ending',p.bankLast?'•••• '+p.bankLast:''],['Benefits plan',p.benefitPlan],['Provider reference',p.provider],['Tax classification',p.classification],['Filing status',p.filingStatus],['Tax locality',p.taxLocality],[ca?'SIN ending':'SSN ending',p.govLast?'••• '+p.govLast:'—'],[ca?'TD1 received':'W-4 received',fmt(p.federalForm)],[ca?'Regional form received':'State form received',fmt(p.regionalForm)]])+leaveGrid([p])
  if(tab==='Pay & tax')body+=rateTable(p)+taxFile(id)
- if(tab==='Time & leave')body=leaveGrid([p])+timeGrid(S.data.timeRows.filter(t=>t.staff==id))+table(['Date','Leave bank','#Adjustment','Reason'],mine('Leave change',id).map(e=>[fmt(e.day),h(e.data.bank),minor(e.data.hours),h(e.data.note)]),'No manual leave adjustments.')
+ if(tab==='Time & leave')body=leaveGrid([p])+timeGrid(S.data.timeRows.filter(t=>t.staff==id))+table(['Date','Leave bank','#Adjustment','Reason',''],mine('Leave change',id).map(e=>[fmt(e.day),h(e.data.bank),minor(e.data.hours),h(e.data.note),advanceButton(e)]),'No manual leave adjustments.')
  if(tab==='Pay stubs')body=payGrid(mine('Pay detail',id))
  if(tab==='Files & notes')body=`<div class="row">${action('personnelFile','Attach file',id)+action('staffNote','Add note',id)}</div>`+filesGrid(mine('Personnel file',id))+table(['Date','Subject','Notes'],mine('Employee memo',id).map(e=>[fmt(e.day),h(e.data.topic),h(e.data.note)]),'No notes recorded.')
  if(tab==='Changes')body=table(['Date','Version','Position','Status','#Rate','Reason'],[...mine('Employment change',id),eventBy(id)].map(e=>[fmt(e.day),btn('record','#'+e.id,'','link',e.id),h(e.data.job),status(e.data.status),cash(e.data.rate),h(e.data.change||'New employee')]))
@@ -152,7 +153,7 @@ export function payPreview(details,summary){
 }
 function parts(d){
  const list=(key,label)=>Object.entries(d[key]).filter(([,n])=>Number(n)).map(([k,n])=>[label,h(k),cash(n)])
- return breakdown(d)+table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')+receipt(d)
+ return breakdown(d)+leaveBreakdown(d)+table(['Type','Component','#Amount'],[...list('employee','Employee'),...list('employer','Employer')],'No amounts entered for deductions or contributions.')+receipt(d)
 }
 function stub(id){
  const e=eventBy(id),d=e.data,run=eventBy(d.batch)

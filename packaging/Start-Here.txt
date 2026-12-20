@@ -1,13 +1,13 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.1
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.2
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
 
-MOVING FROM 0.1, 0.2 OR 0.3.0
+MOVING FROM AN EARLIER VERSION THROUGH 0.3.1
 
 Use Save copy in the old launcher, then Back up & exit. Keep the original
-folder unchanged. Extract 0.3.1 into a NEW folder. Before opening the new
+folder unchanged. Extract 0.3.2 into a NEW folder. Before opening the new
 program, copy the verified backup into its empty Books folder with the
 exact name Alder.sqlite3. Do not overwrite any existing database.
 Sign in with the old credentials and compare balances and attachments.
@@ -36,6 +36,19 @@ FIRST USE
 
 NEW IN THIS VERSION
 
+- In Review, check the cutoff before locking a period or closing the
+  year. Review pending hours and match statement rows first.
+- Upgrade a copy with older locked work. Use Review to find pending
+  hours or held bank rows. Keep the original backup for comparison.
+- Check leave on the pay date. Advances need a reason and approval.
+  Changing service dates cannot remove recorded work from employment.
+- Match the active cheque number. A voided original stays uncleared.
+- Keep the supplier's bill number. Two suppliers can both send 001.
+- In Sales and Purchases, follow View later payment to explain why a
+  past balance no longer offers a payment action.
+
+ALSO INCLUDED FROM 0.3.1
+
 - Save unfinished invoices, bills and expenses. Find them in Sales,
   Purchases or search. Escape now asks before discarding changes.
 - Customer invoices use the report date. Internal notes stay on the
@@ -63,7 +76,7 @@ PAYROLL AND CHEQUE PRINTING
 
 WHAT TO TRY
 
-- Open Alder-Bookkeeping-Guide-0.3.1.html in a browser for a worked
+- Open Alder-Bookkeeping-Guide-0.3.2.html in a browser for a worked
   payroll example, searchable offline handbook and upgrade notes.
 - Choose Employees for profiles and timesheets. Payroll contains pay
   runs, pay stubs, deductions and remittances. Employee access is

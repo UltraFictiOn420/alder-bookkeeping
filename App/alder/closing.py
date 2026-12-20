@@ -12,6 +12,7 @@ def fiscal_close(c,p):
     require(end<=date.today().isoformat() and following.day==1 and following.month==c.info["config"]["fiscal"],
             "Select a completed fiscal year-end, immediately before the first fiscal month.")
     require(p.get("confirm")=="CLOSE","Type CLOSE to transfer all open earnings and lock through year-end.")
+    require_ready(c,end)
     balances=trial(c,end)
     lines=[(k,-v) for k,v in balances.items() if v and c.accounts[k]["kind"] in ("Revenue","Expense")]
     require(lines,"There are no unclosed income or expense balances.")
@@ -116,4 +117,39 @@ def guard_lock(c,cutoff):
         if c.info["locked"]<end<=cutoff and any(balances.values()):
             raise_lock="Year-end "+end+" has unclosed income or expenses. Open Review and use Year-end closing first, or lock only through an earlier date."
             require(False,raise_lock)
+
+
+
+def readiness(c,cutoff):
+    """One cutoff, identical checks for the preview and both commit paths."""
+    from . import staff,banking
+    from .core import rows
+    cutoff=day(cutoff)
+    events=c.events()
+    people,hours,_=staff.state(events)
+    waiting=[t for t in hours.values() if t["status"]=="Pending" and t["day"]<=cutoff]
+    access=staff.permitted(c)
+    bank=[r for r in banking.open_rows(c,events) if r["day"]<=cutoff and not r["excluded"]]
+    done={e["parent"] for e in events if e["kind"]=="Completed"}
+    tasks=[dict(day=e["day"],name=e["data"]["name"],owner=e["data"]["owner"])
+           for e in events if e["kind"]=="Task" and e["id"] not in done and e["day"]<=cutoff]
+    reviews=rows(c.db,"""SELECT u.name AS author,count(*) AS n FROM journals j JOIN users u ON j.actor=u.id
+        WHERE j.book=? AND j.sealed=1 AND j.day<=? AND NOT EXISTS
+        (SELECT 1 FROM events e WHERE e.book=j.book AND e.kind='Review' AND e.journal=j.id)
+        GROUP BY u.name ORDER BY u.name""",c.id,cutoff)
+    return dict(cutoff=cutoff,timeCount=len(waiting),bankCount=len(bank),blocked=bool(waiting or bank),
+        time=[dict(id=t["id"],day=t["day"],employee=people[t["staff"]]["code"],
+                   hours=sum(t[k] for k in staff.WORK),locked=t["day"]<=c.info["locked"]) for t in waiting] if access else [],
+        bank=bank,tasks=tasks,reviews=reviews,locked=c.info["locked"])
+
+
+def require_ready(c,cutoff):
+    check=readiness(c,cutoff)
+    if check["blocked"]:
+        issues=[]
+        if check["timeCount"]:
+            issues.append(f'{check["timeCount"]} pending time record(s) for payroll review')
+        if check["bankCount"]:
+            issues.append(f'{check["bankCount"]} unmatched statement row(s) in Banking')
+        require(False,"Cannot close through "+cutoff+". Resolve "+" and ".join(issues)+" first.",409)
 

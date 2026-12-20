@@ -1,5 +1,6 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
+import {eligible,laterButton} from './settlement.js'
 export function documentView(key){
  const [id,internal,current]=String(key).split('|'),e=eventBy(id),d=e.data,b=S.data.book
  const external=e.kind==='Invoice'&&internal!=='1',expense=e.kind==='Expense'
@@ -15,7 +16,7 @@ export function documentView(key){
  ${iso()!==S.end?change(current==='1'?'Use report date':'As of today',!external,current!=='1'):''}</div>`
  const lines=(d.items||[]).map(x=>`<tr><td>${h(x.item)}</td><td>${minor(x.qty)}</td><td>${cur(x.price)}</td><td>${minor(x.discount)}%</td><td>${cur(x.net)}</td></tr>`).join('')
  const row=(label,value,style='')=>`<tr class="${style}"><td colspan="4">${label}</td><td>${cur(value)}</td></tr>`
- const sameBalance=allRelated.length===related.length&&S.data.documents.some(x=>x.id==id&&BigInt(x.open)===open)
+ const sameBalance=eligible(id,through)
  const history=related.map(x=>row(date(x.day,true)+' · '+h(x.kind)+(external?'':' '+lineLink(x.journal)),-BigInt(x.data.original))).join('')
  modal(title,tools+(cutoff<e.day?'<div class="noPrint">'+note('Issued after the selected date. Showing the balance on the issue date.')+'</div>':'')+
  `<div class="paper docSheet"><div class="scroll"><table class="docFrame">
@@ -29,8 +30,8 @@ export function documentView(key){
  ${external?'':`<tr><td colspan="5">${lineLink(e.journal)} · ${h(d.treatment.treatment)} · ${h(d.treatment.evidence)}
  ${d.currency!==b.currency?`<p>Functional value ${cash(d.carrying)} ${b.currency} at ${h(d.rate)} · ${h(d.quote)}</p>`:''}</td></tr>`}
  </tbody></table></div></div>
- ${!sameBalance&&open>0n?'<div class="noPrint">'+note('Check later activity and select the latest report date before recording a payment.')+'</div>':''}
+ ${can()&&!sameBalance&&open>0n?'<div class="noPrint">'+note('Check later activity and select the latest report date before recording a payment.')+'</div>':''}
  <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&open>0n&&!allRelated.length?btn('credit','Full credit','','outline',id):''}
- ${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
+ ${laterButton(id,through)}${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
 }
 

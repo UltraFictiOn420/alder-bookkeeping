@@ -107,6 +107,15 @@ def issue(c,p):
     items,net=commerce.items_for(c,p,sale)
     code=items[0]["code"] if items else c.account(p.get("code"),["Revenue" if sale else "Expense"],[""])
     ref = field(p,"ref",45)
+    storage_ref=ref
+    if typ=="Bill":
+        # Original v1 references remain unchanged. The new key is longer than the old 45-char limit.
+        from .core import digest
+        duplicate=next((x for x in c.events("Bill") if x["data"]["contact"]==contact["id"]
+                        and x["ref"].casefold()==ref.casefold()),None)
+        if duplicate:
+            require(False,f"Bill {ref} already exists for this supplier. Open document #{duplicate['id']} in Purchases.",409)
+        storage_ref="bill/"+str(contact["id"])+"/"+digest(ref.casefold().encode())
     memo = field(p,"memo",140)
     curr = p.get("currency",c.info["currency"])
     fx,source = quote(c,p,curr)
@@ -129,7 +138,7 @@ def issue(c,p):
     j = c.post(when,f"{ref} · {contact['ref']} · {memo}",typ,[l for l in lines if l[1]],tag)
     eid=c.event(typ,when,dict(items=items,order=order_id,address=commerce.latest(c,contact)["data"]["address"],contact=contact["id"],name=contact["ref"],due=due,code=code,memo=memo,
                    currency=curr,rate=str(fx),quote=source,net=net,gross=gross,carrying=carrying,
-                   treatment=t,taxValue=tax_value,recovery=recovery,tag=tag),ref=ref,journal=j,parent=contact["id"])
+                   treatment=t,taxValue=tax_value,recovery=recovery,tag=tag,**({"supplierRef":ref} if typ=="Bill" else {})),ref=storage_ref,journal=j,parent=contact["id"])
     if order_id:
         c.event("Order closed",when,dict(status="Converted",document=eid),str(order_id),j,order_id)
     return eid

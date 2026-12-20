@@ -123,15 +123,12 @@ export async function openForm(a,v){
   full(note('Use trusted files only. The same file name and journal creates another version.')),'Attach file');break}
  case 'member':form(a,'Manage company access',input('name','Login')+select('role','Access',['Viewer','Bookkeeper','Reviewer','Remove'])+
  full(input('password','Initial passphrase · new users only','','password','data-opt autocomplete="new-password" minlength="12"'))+full(note('An existing user receives the selected access immediately. Reviewers can also post and approve rules.')),'Apply access');break
- case 'yearclose':form(a,'Close fiscal year',full(note('Transfer all unclosed income and expense accounts through the fiscal year-end to retained earnings and lock those dates permanently. Verify adjustments and controls first.'))+input('day','Fiscal year-end','','date')+confirmInput('CLOSE'),review);break
  case 'taxpayment':form(a,'Tax remittance',input('ref','Reference')+when()+input('memo','Authority and filing period')+bank()+amt('Cash paid')+(b.country==='CA'?amt('Input tax applied','recovery','0'):'')+full(note('Record a completed remittance. Confirm the eligible amounts and matched authority separately.')),review);break
  case 'advance':case 'combine':{
   const eligible=s.books.filter(x=>x.id!==S.id&&x.role==='Owner'&&!x.practice&&x.currency===b.currency).map(x=>[x.id,x.name+' · '+x.region])
   if(!eligible.length){modal('Two companies required',note('Choose two client books you own with the same functional currency. Practice companies are excluded.'));break}
   form(a,a==='advance'?'Intercompany cash advance':'Combined trial balance',full(select('other','Other company',eligible))+
    (a==='advance'?when()+input('ref','Shared reference')+amt('Advance · '+b.currency)+input('memo','Reason')+full(note('Posts to both primary bank accounts and related-party balances. Confirm authorization, documentation, tax and transfer pricing.')):full(input('end','Through',S.end,'date'))),a==='advance'?review:'Combine');break}
- case 'lock':form(a,'Lock accounting period',full(note('Permanent for this ledger. Review all statements and open tasks first. No entry can post on or before the chosen date.'))+
-  input('day','Lock through',S.end,'date')+confirmInput('LOCK'),'Lock period');break
  case 'password':form(a,'Change passphrase',full(input('password','Current passphrase','','password','autocomplete="current-password"'))+full(input('new','New passphrase','','password','minlength="12" autocomplete="new-password"')),'Save and sign out');break
  case 'mfa':{
   const {secret}=await api('secret')
@@ -155,7 +152,7 @@ export async function values(el){
    for(const k of S.data[side]){p[side][k]=p[side+'_'+k];delete p[side+'_'+k]}
   }
  }
- if(a==='reconcile'){
+ if(a==='reconcile'||a==='recoverBank'){
   p.pairs=all('[data-match]',el).filter(x=>x.value&&x.dataset.day<=p.day).map(x=>({row:x.dataset.match,line:x.value}))
   for(const k of Object.keys(p))if(k.startsWith('row'))delete p[k]
  }

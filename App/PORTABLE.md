@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.3.1. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
+Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.3.2. This folder contains the application source. The ledger schema remains version 1. There is no new claim of professional, tax, payroll or security readiness.
 
 ## Runtime
 
@@ -52,10 +52,11 @@ The folder tests/regression includes the eight scenarios first reproduced agains
 ~~~cmd
 python -B tests\regression\check.py . --browser
 python -B tests\regression\extended.py
+python -B tests\regression\controls.py
 python -B tests\upgrade.py PATH_TO_OLD_ZIP PATH_TO_NEW_ZIP
 ~~~
 
 These dependencies are solely for development testing. The portable application uses its own runtime. The full application licence is in COPYING. The source for that text is the SPDX license-list-data file text/AGPL-3.0-or-later.txt. Third-party components keep their own terms.
 
-The 0.3.1 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.
+The 0.3.2 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.
 

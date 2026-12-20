@@ -87,7 +87,12 @@ def projection(c,events,access):
         if k in STATES and e["parent"] in registry:
             row=registry[e["parent"]]
             row.update(state=e["data"]["status"],reason=e["data"]["reason"])
+    instruments={e["data"]["line"]:e["parent"] for e in events if e["kind"] in ("Cheque clearance","Payroll clearance")}
     for row in registry.values():
+        # Historical matches predate instrument tracking. A void can never clear.
+        link=instruments.get(row["bankLine"])
+        if row["state"]=="Void" or (link is not None and link!=row["id"]):
+            row.update(cleared=False,clearedOn=None)
         if row["state"]!="Void":
             occupied.add(row["source"])
         if row["reversed"] and row["state"]!="Void":
@@ -174,4 +179,25 @@ def dispatch(c,p):
             kind="Payroll cheque action" if x["pay"] else "Cheque action"
             result.append(c.event(kind,today,dict(status=status,reason=reason),journal=x["journal"],parent=ident))
     return dict(ids=result)
+
+
+
+def record_clearances(c,checked,closing,end):
+    """Remember the active instrument on the date the statement is confirmed."""
+    events=c.events()
+    if not any(x["kind"] in ISSUES for x in events):
+        return
+    from collections import defaultdict
+    by_line=defaultdict(list)
+    for row in projection(c,events,True)["register"]:
+        if row["state"] not in ("Void","Reversed"):
+            by_line[row["bankLine"]].append(row)
+    for bankrow,line in checked:
+        numbered=by_line.get(line,[])
+        if len(numbered)!=1:  # legacy grouped bank movements have no individual selection
+            continue
+        entry=numbered[0]
+        kind="Payroll clearance" if entry["pay"] else "Cheque clearance"
+        c.event(kind,end,dict(line=line,row=bankrow,statement=closing,serial=entry["serial"]),
+                ref=str(line),parent=entry["id"])
 

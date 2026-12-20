@@ -35,7 +35,8 @@ def foundation(c, p):
         c.allow("Owner")
         cutoff = day(p.get("day"))
         require(c.info["locked"] < cutoff <= date.today().isoformat(),"Move the lock forward through today at most.")
-        from .closing import guard_lock
+        from .closing import guard_lock,require_ready
+        require_ready(c,cutoff)
         guard_lock(c,cutoff)
         require(p.get("confirm")=="LOCK", "Type LOCK to confirm the permanent cutoff.")
         c.db.execute("UPDATE books SET locked=? WHERE id=?", (cutoff,c.id))
@@ -103,7 +104,10 @@ def dispatch(db, uid, p):
     elif action=="journalImport":
         from .imports import batch
         result=batch(c,p)
-    elif action in ("import","reconcile"):
+    elif action=="bankReview":
+        from .banking import review
+        result=review(c,p)
+    elif action in ("import","reconcile","recoverBank"):
         from .banking import banking
         result = banking(c,p)
     elif action in ("payroll","remit","receive","consume","asset","depreciate","borrow","repay","budget"):

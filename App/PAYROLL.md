@@ -1,4 +1,10 @@
-# Payroll in Alder Bookkeeping 0.3.1
+# Payroll in Alder Bookkeeping 0.3.2
+
+## Periods and recovery
+
+Review pending time before the owner locks the month or closes the year. A locked pending record from an older file appears in Employees under Timesheets. An owner or reviewer with employee access can approve or reject the original hours with a reason and confirmation. Approval leaves the period locked. Use a valid open pay date. A rejected day stays in history. Recovery cannot replace hours or post new time in a closed period.
+
+Employee dates must cover pending, approved and paid work. Check those dates before editing a hire date or last day. The employee leave grid uses the reporting cutoff. A pay run separately checks the pay date, the credit earned on that run and later commitments. From Time & leave, an authorized reviewer can move part of a scheduled award to an earlier open date. Alder records a positive adjustment and an equal deduction on the original award date. Check both dates and review the changes again after reversing pay. Historical entries retain their recorded dates.
 
 This Windows evaluation build is for fictional records. The database, drafts, backups, payroll documents and exports are unencrypted. No independent payroll certification or physical printing approval is included.
 

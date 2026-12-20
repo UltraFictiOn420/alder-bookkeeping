@@ -190,7 +190,8 @@ class Book:
         event = self.db.execute("""INSERT INTO events(book,kind,day,ref,journal,parent,data,actor,stamp)
                                 VALUES(?,?,?,?,?,?,?,?,?)""",
                                 (self.id, kind, day(when), ref, journal, parent, pack(data), self.user, now())).lastrowid
-        self.audit(kind, f"#{event} {ref or ''}" + (f" · J{journal}" if journal else ""))
+        display=data.get("supplierRef",ref) if kind=="Bill" else ref
+        self.audit(kind, f"#{event} {display or ''}" + (f" · J{journal}" if journal else ""))
         return event
 
     def events(self, kind=None, parent=None):
@@ -218,7 +219,10 @@ class Book:
         self.write()
         require(self.db.in_transaction, "A write transaction is required.")
         require(day(when) > self.info["locked"], "This period is locked. Choose an open posting date.")
-        require(2 <= len(lines) <= (121 if kind=="Payroll" else 100) and len({x[0] for x in lines}) > 1, "Use at least two different accounts.")
+        # A generated close has at most one line per account, including retained earnings.
+        maximum=len(self.accounts) if kind=="Closing" else 121 if kind=="Payroll" else 100
+        require(len(lines)<=maximum, f"This journal exceeds the limit of {maximum} lines.")
+        require(2<=len(lines) and len({x[0] for x in lines})>1,"Use at least two different accounts.")
         require(sum(x[1] for x in lines) == 0, "Debits must equal credits. Correct the difference before posting.")
         for code, amount, *_ in lines:
             self.account(code)
@@ -258,5 +262,8 @@ class Book:
 
 
 def unpack(row):
-    return {**row, "data":json.loads(row["data"])}
+    item={**row,"data":json.loads(row["data"])}
+    if item["kind"]=="Bill" and "supplierRef" in item["data"]:
+        item["ref"]=item["data"]["supplierRef"]
+    return item
 

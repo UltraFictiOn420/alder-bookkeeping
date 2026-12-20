@@ -87,3 +87,15 @@ input.stockTick{width:17px;height:17px;cursor:pointer;accent-color:#166348}
  .docFrame .spread{display:flex;justify-content:space-between}.docFrame .spread>*{max-width:55%}
 }
 
+
+/* Period review, protected corrections and logged resolutions */
+.cutBanner{border-radius:12px;background:#e9f5ee;color:#184b3e;display:flex;gap:12px;align-items:flex-start;line-height:1.42;padding:16px}
+.cutBanner.warn{background:#fff4e1;color:#69401d}.cutBanner svg{flex-shrink:0;margin-top:1px}
+.cutBanner b{display:block;font-weight:650;font-size:15px}.cutBanner p{margin:4px 0 0;font-size:13px;color:inherit;max-width:72ch}.cutBanner button{margin-top:10px}
+.cutStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0}
+.cutStat{padding:14px 16px;border:1px solid #dbe5e1;border-radius:10px;background:#fff}
+.cutStat b{font-size:22px;font-weight:650;display:block;color:#16483e}.cutStat span{display:block;font-size:13px;color:#47625a}
+.repairBox{margin:0 0 18px;border-radius:13px;background:#fff4e1}.repairBox .row{padding:0 16px 14px;flex-wrap:wrap}
+#billConflict{margin-bottom:15px}form[data-action="recoverBank"]>.full{padding:5px 20px 8px}
+@media(max-width:660px){.cutStats{grid-template-columns:repeat(2,minmax(0,1fr))}.cutStat{padding:9px 11px}}
+
