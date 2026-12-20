@@ -13,19 +13,20 @@ export function closeForm(a,day=''){
  full(input('day',fiscal?'Last day of the fiscal year':'Lock through',day||(fiscal?'':S.end),'date')),'Review cutoff')
 }
 export async function inspectClose(p){
- const x=await api('closeReview',{day:p.day}),a=p.mode,year=a==='yearclose'
+ const x=await api('closeReview',{day:p.day,mode:p.mode}),a=p.mode,year=a==='yearclose'
  const details=header(x.blocked?'Resolve these items before closing':'No pending time or unmatched bank rows',
   x.blocked?'This cutoff would prevent further work. Open the item below, resolve it and check again.':'Check unreviewed journals and open tasks before proceeding. Alder checks again when you confirm.',x.blocked)+
  `<div class="cutStats">${stat(x.timeCount,'Pending time')+stat(x.bankCount,'Bank rows')+stat(x.tasks.length,'Open tasks')+stat(x.reviews.reduce((s,r)=>s+r.n,0),'Unreviewed journals')}</div>`+
  (x.timeCount?'<h3>Payroll review required</h3>'+(x.time.length?table(['Employee','Work date','#Hours','Responsible',''],x.time.map(t=>[h(t.employee),date(t.day,true),minor(t.hours),'Payroll reviewer',small(t.locked?'recoverTime':'timeDecision',t.locked?'Recover time':'Review hours',t.id)])):note('Ask an authorized payroll reviewer to resolve these hours.')):'')+
  (x.bankCount?'<h3>Statement matching required</h3><p>Match in Banking. Ask an owner or reviewer to investigate held or duplicate rows.</p>'+table(['Account','Date','Reference','#Amount',''],x.bank.map(r=>[h(r.bank),date(r.day,true),h(r.ref),cash(r.amount),small('goBank','Open statement',r.bank)])):'')+
+ extraReview(x)+
  (x.tasks.length?'<h3>Open tasks</h3>'+table(['Due','Task','Owner'],x.tasks.map(t=>[date(t.day,true),h(t.name),h(t.owner||'Unassigned')])):'')+
  (x.reviews.length?'<details class="folder"><summary>Unreviewed journals by author</summary>'+table(['Author','#Journals'],x.reviews.map(r=>[h(r.author),r.n]))+'</details>':'')
  const title=(year?'Year-end':'Lock review')+' · '+date(x.cutoff,true)
  const other=small('changeCutoff','Change date',a+'|'+x.cutoff)
  if(x.blocked)return modal(title,details+'<footer>'+other+btn('close','Return to books','','primary')+'</footer>',true)
  const word=year?'CLOSE':'LOCK'
- form(a,title,hidden('day',x.cutoff)+full(details)+full(other)+full(note((year?'This transfers income and expenses to retained earnings and locks':'This permanently locks')+' all dates through '+x.cutoff+'. Save a verified backup first.'))+
+ form(a,title,hidden('day',x.cutoff)+hidden('reviewKey',x.reviewKey)+hidden('lastJournal',x.lastJournal)+full(details)+full(other)+full(note((year?'This transfers income and expenses to retained earnings and locks':'This permanently locks')+' all dates through '+x.cutoff+'. Save a verified backup first.'))+
  full(input('confirm','Type '+word+' to confirm','','text','autocomplete="off"')),year?'Preview closing journal':'Lock through '+x.cutoff,true)
 }
 export function recoverNotice(){
@@ -36,9 +37,62 @@ export function recoverNotice(){
  <div class="row">${count?small('section','Locked time · '+count,'Employees/Timesheets'):''}${held.length?small('goBank','Held bank rows · '+held.length,held[0].bank):''}</div></div>`
 }
 export function timeAction(t){
+ if(t.status==='Approved'&&senior())return small('correctTime','Correct',t.id)+(t.day>S.data.book.locked?small('withdrawTime','Withdraw',t.id):'')
  if(t.day<=S.data.book.locked)return t.status==='Pending'?(senior()?small('recoverTime','Recover time',t.id):badge('Ask reviewer','gold')):''
  return t.status==='Pending'?small('timeDecision','Review',t.id):t.status==='Approved'?small('withdrawTime','Withdraw',t.id):''
 }
+export function fixShift(id){
+ const row=S.data.timeRows.find(x=>x.id==id)
+ if(!row)throw Error('Reopen Employees to refresh this shift.')
+ const p=S.data.staff.find(x=>x.id===row.staff)
+ form('correctTime','Correct approved hours',hidden('id',id)+hidden('version',row.correction||0)+
+ full(note(p.code+' · '+p.first+' '+p.last+' · '+date(row.day,true)+'. Original hours and approval stay in history. This replaces the hours payable once, without posting wages.'))+
+ full(table(['Regular','Overtime','Vacation','Sick'],[[row.regular,row.overtime,row.vacation,row.sick].map(minor)]))+
+ ['regular','overtime','vacation','sick'].map(k=>amt('Revised '+k,k,minor(row[k]))).join('')+
+ full(input('day','Date of correction in an open period',iso(),'date'))+full(input('reason','Reason and evidence'))+
+ check('I verified the revised hours and approve this correction.'),'Record correction')
+}
+export function chargeSheet(key){
+ const [id,through]=key.split('|')
+ const due=S.data.charges.filter(r=>r.id==id&&r.due<=through)
+ if(!due.length)throw Error('Reopen Review to refresh the schedule.')
+ const a=due[0],locked=due.some(r=>r.locked)
+ let when=through
+ if(locked){
+  const d=new Date(S.data.book.locked+'T12:00:00')
+  d.setDate(d.getDate()+1);when=iso(d)
+ }
+ const items=due.filter(x=>!locked||x.locked)
+ form('scheduleCharges','Review depreciation · '+a.name,hidden('id',id)+hidden('through',items.at(-1).due)+hidden('index',a.index)+
+ full(table(['Month end','Treatment','#Charge'],items.map(r=>[date(r.due,true),r.locked?'Catch up in open month':'Post at month end',cash(r.amount)])))+
+ full(note('Total '+cash(totals(items,x=>x.amount))+'. Debit 5600 and credit 1590. '+(locked?'The original period stays locked. Review the remaining open months after this step.':'Each charge posts on its own due date.')))+
+ (locked?full(input('day','Catch-up posting date',when,'date')):hidden('day',through))+
+ full(input('reason','Schedule reference and reason'))+check('I verified the dates and amounts and approve these postings.'),'Post reviewed charges',true)
+}
+export function backlog(){
+ const dup=S.data.duplicateBills,due=S.data.charges
+ return (dup.length?panel('Duplicate bills in this copy',note('Keep both backups. Compare the supplier documents before continuing. The close is blocked until the duplicate is resolved.')+table(['Supplier','Reference','First','Second'],dup.map(r=>[h(r.supplier),h(r.ref),docLink(eventBy(r.first)),docLink(eventBy(r.other))]))):'')+
+ (due.length?panel('Depreciation due',chargeTable(due)):'')
+}
+function chargeTable(items){
+ const map=new Map()
+ for(const x of items)map.set(x.id,[...(map.get(x.id)||[]),x])
+ return table(['Asset','First month','Months','#Due',''],[...map.values()].map(group=>{
+  const a=group[0]
+  return [h(a.ref)+' · '+h(a.name),date(a.due,true),group.length,cash(totals(group,x=>x.amount)),senior()?small('chargeSheet',a.locked?'Catch up':'Review charges',a.id+'|'+group.at(-1).due):badge('Ask reviewer','gold')]
+ }))
+}
+function extraReview(x){
+ return (x.priorYear?'<h3>Close the earlier fiscal year first</h3>'+table(['Through','#Earnings',''],x.years.map(y=>[date(y.end,true),cash(y.amount),y.end===x.priorYear?small('changeCutoff','Review year','yearclose|'+y.end):''])):'')+
+ (x.duplicates.length?note('This copy contains duplicate supplier bills. Compare the documents in Review. Retain the unmodified backup.'):'')+
+ (x.charges.length?'<h3>Depreciation still due</h3>'+chargeTable(x.charges):'')+
+ (x.deficitCount?'<h3>Approved leave needs funding</h3>'+table(['Employee','Bank','#Hours','#Available',''],x.deficits.map(r=>[h(r.employee),h(r.bank),minor(r.needed),minor(r.available),senior()?r.ids.map(i=>small('correctTime','Review shift '+i,i)).join(''):'Refer to reviewer']))+note('Review the leave type or authorize a dated advance from a scheduled award in Employees.'):'')+
+ (x.approved.length?'<details class="folder"><summary>Approved unpaid shifts · '+x.approved.length+'</summary>'+table(['Employee','Date','#Hours',''],x.approved.map(t=>[h(t.code),date(t.day,true),minor(t.hours),senior()?small('correctTime','Correct',t.id):'']))+'</details>':'')+
+ (x.plans.length?'<h3>Recurring work due</h3>'+table(['Plan','Next','Action'],x.plans.map(r=>[h(r.name),date(r.next,true),small('section','Post or skip with reason','Accounting/Drafts & recurring')])):'')+
+ (x.drafts.length?note('Your private drafts through this date · '+x.drafts.length+'. Review separately. No draft amounts are posted.'):'')+
+ '<p class="caption">'+x.journalCount+' posted journals through this cutoff · Confirmation checks this exact review again.</p>'
+}
+
 export function recoverTime(id){
  const t=S.data.timeRows.find(t=>t.id==id),p=S.data.staff.find(p=>p.id===t.staff)
  form('recoverTime','Recover locked time',hidden('id',id)+full(header(p.code+' · '+p.first+' '+p.last+' · '+date(t.day,true),'Resolve pending hours only. The lock stays in place and pay must post in an open period.',true))+
@@ -88,4 +142,3 @@ export function leaveBreakdown(d){
  if(!d.leaveReview)return ''
  return '<h3>Leave in hours · '+h(d.leaveReview.vacation.asOf)+'</h3>'+table(['Bank','#Before run','#Earned','#Used','#After run','#Later net changes'],['vacation','sick'].map(k=>[k==='sick'?'Sick':'Vacation',...[d.leaveReview[k].available,d[k+'Credit'],d[k],d.leaveReview[k].after,d.leaveReview[k].scheduled].map(minor)]))
 }
-

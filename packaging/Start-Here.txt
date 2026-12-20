@@ -1,15 +1,17 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.2
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.3.3
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
 
-MOVING FROM AN EARLIER VERSION THROUGH 0.3.1
+MOVING FROM AN EARLIER VERSION THROUGH 0.3.2
 
 Use Save copy in the old launcher, then Back up & exit. Keep the original
-folder unchanged. Extract 0.3.2 into a NEW folder. Before opening the new
+folder unchanged. Extract 0.3.3 into a NEW folder. Before opening the new
 program, copy the verified backup into its empty Books folder with the
 exact name Alder.sqlite3. Do not overwrite any existing database.
+First launch upgrades the working copy to format 2. Older programs will
+refuse it. A Before-Alder-033 copy stays in Books. Keep it private.
 Sign in with the old credentials and compare balances and attachments.
 See Backups/Recovery.txt. Older group payroll has no employee detail
 to import. Add profiles separately. A fresh practice company includes
@@ -35,6 +37,22 @@ FIRST USE
    The app does not look for or copy existing records from the host PC.
 
 NEW IN THIS VERSION
+
+- Try an Alberta case in Practice. Each team has six months of pay,
+  customers, supplier bills, equipment, inventory and bank activity.
+  Review the five checks, then find the answer to the local question.
+- In Review, inspect missing depreciation, overdue schedules, approved
+  unpaid time, unfunded leave and earlier fiscal years. Confirm only
+  after reviewing any changes. Repair older locked records with reasons.
+- Review identical supplier references across bills and expenses.
+  Attach evidence instead of recording a second cost.
+- Use Banking to match grouped deposits, review fees and check cheque
+  numbers. Compare Bank to books with Outstanding bank items.
+- In Settings, compare two descendants of an upgraded copy. Keep both
+  files. Comparison never combines or restores company records.
+- Drafts now include journals. Invoice and bill dates follow payment terms.
+
+ALSO INCLUDED FROM 0.3.2
 
 - In Review, check the cutoff before locking a period or closing the
   year. Review pending hours and match statement rows first.
@@ -76,7 +94,7 @@ PAYROLL AND CHEQUE PRINTING
 
 WHAT TO TRY
 
-- Open Alder-Bookkeeping-Guide-0.3.2.html in a browser for a worked
+- Open Alder-Bookkeeping-Guide-0.3.3.html in a browser for a worked
   payroll example, searchable offline handbook and upgrade notes.
 - Choose Employees for profiles and timesheets. Payroll contains pay
   runs, pay stubs, deductions and remittances. Employee access is
@@ -141,4 +159,3 @@ TROUBLESHOOTING
 
 Alder Books Portable | 20 December 2026
 Application source, notices, developer notes and tests are under App.
-

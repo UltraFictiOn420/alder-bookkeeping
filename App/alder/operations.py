@@ -100,6 +100,7 @@ def operate(c,p):
         kind,lines = "Repayment",[("2300",principal),("5700",interest),(bank,-principal-interest)]
     elif a=="budget":
         code = c.account(p.get("code"),["Revenue","Expense"])
+        require(when>c.info["locked"],"This budget is fixed by a close. Choose an open period for the new target.")
         require(when.endswith("-01"),"Enter the first day of the budget month.")
         return {"event":c.event("Budget",when,dict(name=name,tag=tag,code=code,amount=money(p.get("amount"),zero=True)),ref=ref)}
     else:
@@ -150,4 +151,3 @@ def operating_reports(report,c,events,window,start,end,stats):
     report("Loan balances","Loan|Description|Date|Principal|Interest|Outstanding",list(loans.values()))
     report("Payroll register","Date|Reference|Group|Gross|Deductions|Employer|Net|Journal",payroll)
     report("Payroll components","Date|Reference|Side|Component|Amount|Journal",charges,"Amounts supplied by the preparer. No withholding calculation.")
-

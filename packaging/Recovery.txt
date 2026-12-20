@@ -1,5 +1,11 @@
 BACKUPS AND RECOVERY
 
+Version 0.3.3 uses database format 2. Earlier applications will reject
+upgraded copies. First launch of a format 1 copy preserves a verified
+Before-Alder-033 snapshot beside it. Keep that snapshot and the source
+folder. All of these files are unencrypted and can include every company.
+Never give a multi-company backup to an individual client.
+
 Each successful Back up & exit writes a verified snapshot named for the
 day. A later exit on the same date replaces that day's automatic snapshot.
 Save copy creates an additional time-stamped snapshot and lets you save it
@@ -26,4 +32,3 @@ It does not merge individual transactions.
 If the drive was disconnected unexpectedly, keep the entire affected
 folder together, including any journal sidecar. Preserve a copy before
 attempting repair or recovery. Never discard your only original.
-

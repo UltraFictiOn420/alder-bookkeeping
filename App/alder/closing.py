@@ -12,7 +12,8 @@ def fiscal_close(c,p):
     require(end<=date.today().isoformat() and following.day==1 and following.month==c.info["config"]["fiscal"],
             "Select a completed fiscal year-end, immediately before the first fiscal month.")
     require(p.get("confirm")=="CLOSE","Type CLOSE to transfer all open earnings and lock through year-end.")
-    require_ready(c,end)
+    require_ready(c,end,p)
+    guard_lock(c,(date.fromisoformat(end)-timedelta(days=1)).isoformat())
     balances=trial(c,end)
     lines=[(k,-v) for k,v in balances.items() if v and c.accounts[k]["kind"] in ("Revenue","Expense")]
     require(lines,"There are no unclosed income or expense balances.")
@@ -120,7 +121,7 @@ def guard_lock(c,cutoff):
 
 
 
-def readiness(c,cutoff):
+def readiness(c,cutoff,mode="review"):
     """One cutoff, identical checks for the preview and both commit paths."""
     from . import staff,banking
     from .core import rows
@@ -137,19 +138,27 @@ def readiness(c,cutoff):
         WHERE j.book=? AND j.sealed=1 AND j.day<=? AND NOT EXISTS
         (SELECT 1 FROM events e WHERE e.book=j.book AND e.kind='Review' AND e.journal=j.id)
         GROUP BY u.name ORDER BY u.name""",c.id,cutoff)
-    return dict(cutoff=cutoff,timeCount=len(waiting),bankCount=len(bank),blocked=bool(waiting or bank),
+    result=dict(cutoff=cutoff,timeCount=len(waiting),bankCount=len(bank),blocked=bool(waiting or bank),
         time=[dict(id=t["id"],day=t["day"],employee=people[t["staff"]]["code"],
                    hours=sum(t[k] for k in staff.WORK),locked=t["day"]<=c.info["locked"]) for t in waiting] if access else [],
         bank=bank,tasks=tasks,reviews=reviews,locked=c.info["locked"])
 
 
-def require_ready(c,cutoff):
-    check=readiness(c,cutoff)
+    from .safety import close_details,bind
+    result.update(close_details(c,events,cutoff,access,mode))
+    result["blocked"]=bool(result["blocked"] or result["charges"] or result["deficitCount"] or result["plans"] or result["duplicates"] or result["priorYear"])
+    bind(c,result,events,mode)
+    return result
+
+
+def require_ready(c,cutoff,p):
+    from .safety import sign
+    check=readiness(c,cutoff,p["action"])
     if check["blocked"]:
         issues=[]
         if check["timeCount"]:
             issues.append(f'{check["timeCount"]} pending time record(s) for payroll review')
         if check["bankCount"]:
             issues.append(f'{check["bankCount"]} unmatched statement row(s) in Banking')
-        require(False,"Cannot close through "+cutoff+". Resolve "+" and ".join(issues)+" first.",409)
-
+        require(not issues,"Cannot close through "+cutoff+". Resolve "+" and ".join(issues)+" first.",409)
+    sign(c,check,p)

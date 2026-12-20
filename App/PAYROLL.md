@@ -1,4 +1,6 @@
-# Payroll in Alder Bookkeeping 0.3.2
+# Payroll in Alder Bookkeeping 0.3.3
+
+The six Alberta case studies use synthetic manual registers with simplified deductions for training. Amounts do not represent statutory calculations. Opening leave starts on hire. After termination an authorized final adjustment requires evidence. Closing reviews account for approved unpaid leave using the balance at cutoff, before an unposted run's credits. Use a verified dated advance or a linked time correction when appropriate. A replacement cannot precede the cancellation date. The payment history keeps the original, cancellation and replacement.
 
 ## Periods and recovery
 
@@ -43,4 +45,3 @@ Quebec, US payroll, bonuses, irregular salary, unsupported benefits and complex 
 ## Corrections
 
 A later change cannot silently reprice posted time. Check the latest run, authority, later activity, remittances, locks, banking and any outstanding cheque before considering reversal. Voiding a sheet retires a number. It does not cancel payment at the bank or reverse a journal. If a correction is blocked, preserve the original history and seek an independently reviewed adjustment.
-

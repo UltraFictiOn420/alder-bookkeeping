@@ -100,8 +100,16 @@ def init(path):
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if version == 0:
             db.executescript(Path(__file__).with_name("migrations").joinpath("001.sql").read_text(encoding="utf8"))
-        elif version != 1:
+        elif version == 1:
+            from run import copy_checked
+            import secrets
+            old=Path(path)
+            backup=old.with_name("Before-Alder-033-"+secrets.token_hex(5)+".sqlite3")
+            copy_checked(old,backup,legacy=True)
+        elif version != 2:
             raise Problem("Unknown database version. Use the matching Alder release.")
+        if version<2:
+            db.executescript(Path(__file__).with_name("migrations").joinpath("002.sql").read_text(encoding="utf8"))
     finally:
         db.close()
 
@@ -266,4 +274,3 @@ def unpack(row):
     if item["kind"]=="Bill" and "supplierRef" in item["data"]:
         item["ref"]=item["data"]["supplierRef"]
     return item
-

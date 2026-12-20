@@ -99,3 +99,35 @@ input.stockTick{width:17px;height:17px;cursor:pointer;accent-color:#166348}
 #billConflict{margin-bottom:15px}form[data-action="recoverBank"]>.full{padding:5px 20px 8px}
 @media(max-width:660px){.cutStats{grid-template-columns:repeat(2,minmax(0,1fr))}.cutStat{padding:9px 11px}}
 
+
+.abstory{background:linear-gradient(115deg,#0f3d35,#1c5649);color:#fbfffc;border-radius:16px;padding:24px 26px;line-height:1.55;margin-top:6px}
+.abstory h2{color:white;font-size:1.52rem;margin:7px 0;letter-spacing:-.4px}
+.abstory p{color:#edf7ee;margin:10px 0;max-width:80ch}
+.abstory .abtop{color:#cff1b9;font-size:.74rem;letter-spacing:1.25px;text-transform:uppercase;font-weight:700}
+.abfacts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.abfacts b{background:#ffffff16;border:1px solid #ffffff36;padding:7px 12px;border-radius:8px;font-size:.86rem}
+.abnotice{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid #c6dfcf;background:#eaf5e9;border-radius:12px;padding:10px 16px;margin-bottom:18px;color:#185141}
+.abnotice b{margin:0 5px}.casework{margin-bottom:18px}.casework .row{margin-top:15px}
+.absteps>div{display:grid;grid-template-columns:32px 1fr auto;gap:14px;align-items:start;border-bottom:1px solid var(--line,#dee6e1);padding:18px 22px}
+.absteps>div:last-child{border:0}.absteps p{margin:4px 0;color:#49635c;line-height:1.55}
+.abnum{background:#eff2eb;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:#325447;font-weight:700}.abnum.done{background:#13664e;color:white}
+.termBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.85rem;color:#38594f}
+.bankPick{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.bankPick select{max-width:280px}.bankPick>small{max-width:220px}
+.bankChoice{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #dbe7df;cursor:pointer}.bankChoice input{width:auto}.bankChoice span{flex:1}
+#pickRows{max-height:36vh;overflow:auto;margin:10px 0}.delta{color:#8c4014;font-weight:700}.delta.ok{color:#0c6147}
+@media(max-width:740px){
+ .absteps>div{grid-template-columns:28px 1fr;gap:10px;padding:15px 12px}.absteps>div>span:last-child{grid-column:2}
+ .abstory{padding:18px}.abnotice .btn{width:100%}
+ table.docList,table.docList tbody{display:block;width:100%;min-width:0}table.docList thead{display:none}
+ table.docList tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:14px;border-bottom:1px solid #dce7df}
+ table.docList tr td{display:block;padding:0;min-width:0;white-space:normal;overflow-wrap:anywhere;border:none}
+ .docList td:nth-child(1){grid-row:1;grid-column:1}.docList td:nth-child(2){grid-row:2;grid-column:1}
+ .docList td:nth-child(7){grid-row:1;grid-column:2;font-weight:700}.docList td:nth-child(5){grid-row:2;grid-column:2;text-align:right}
+ .docList td:nth-child(4){grid-row:3;grid-column:1/-1}.docList td:nth-child(4):before{content:'Due '}
+ .docList td:nth-child(8){grid-row:4;grid-column:1/-1}.docList td .btn{white-space:normal;max-width:100%}
+ .docList td:nth-child(3),.docList td:nth-child(6){display:none}
+}
+
+.abstory .btn.outline{color:#113f37;background:#f8fff9;border-color:#d5ecdf}.abstory .btn.outline:hover,.abstory .btn.outline:focus-visible{background:#c5efa5;color:#0b382c}.abstory .badge{color:#123f35;background:#c3efaa}.abstory .badge.gold{background:#ffefd1;color:#814114}
+.absteps .btn.link{font-weight:600}
+

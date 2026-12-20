@@ -73,6 +73,7 @@ export function pending(){
  return evt('Task').filter(x=>!done.has(x.id))
 }
 import {recoverNotice} from './guard.js'
+import {classBanner} from './study.js'
 export function overview(){
  const {stats:v,book:b,documents}=S.data
  const overdue=documents.filter(e=>e.kind==='Invoice'&&e.open&&e.late>0)
@@ -87,7 +88,7 @@ export function overview(){
  const metrics=[['Cash balance',v.cash,'Wallet','Cash movement','As of '+date(S.end),''],['Receivables',v.ar,'ArrowDownLeft','Receivables aging',overdue.length+' overdue','blue'],
  ['Payables',v.ap,'ArrowUpRight','Payables aging',bills.length+' unpaid bills','gold'],['Net income',v.profit,'TrendingUp','Income statement','Selected period','lilac']]
  const periodLines=S.data.lines.filter(l=>l.day>=S.start&&l.day<=S.end)
- return heading('Overview',subt(),period())+recoverNotice()+taxPanel()+
+ return heading('Overview',subt(),period())+classBanner()+recoverNotice()+taxPanel()+
  (plans.length?'<div class="spread">'+badge(plans.length+' scheduled entries ready for review','gold')+btn('section','Review schedules','CalendarDays','link','Accounting/Drafts & recurring')+'</div>':'')+
  (!S.data.lines.length?note('Your ledger is empty. Add an opening journal or create a contact to start invoicing.'):'')+
  `<div class="metrics">${metrics.map(([n,v,ic,r,t,cl])=>`<button class="metric" data-act="report" data-val="${r}"><div><span class="tile ${cl}">${icon(ic,18)}</span>${n}${icon('ArrowUpRight',15)}</div><strong>${cash(v)}</strong><small>${h(t)}</small></button>`).join('')}</div>
@@ -96,4 +97,3 @@ export function overview(){
  ${panel('Recent activity',activity(periodLines,6),btn('go','All entries','ArrowRight','link','Accounting'))}
  ${b.practice?`<div class="footnote">${icon('GraduationCap')} Fictional records &nbsp; · &nbsp; ${btn('go','Continue learning','','link','Practice')}</div>`:''}`
 }
-

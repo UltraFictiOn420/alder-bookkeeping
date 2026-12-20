@@ -1,5 +1,13 @@
 # Change history
 
+## 0.3.3 — 20 December 2026
+
+- Add six Alberta training companies, 30 fictional staff, six months of events, five month-end checks per company and six company questions.
+- Bind closing approval to the reviewed records and check recurring plans, unposted depreciation, unfunded leave and unclosed years. Keep original journals when repairing approved time and missed asset charges.
+- Add grouped deposits with optional fees, cheque identity checks and cash reconciliation reports. Flag potential duplicate purchases.
+- Follow contact terms until overridden, protect partial journals, include CSV filters, search displayed amounts and preserve final movement totals.
+- Upgrade a copy to format 2 after making a verified checkpoint. Scan for duplicate supplier numbers and compare company histories. Data remains unencrypted.
+
 ## 0.3.2 — 20 December 2026
 
 - Review pending hours and statement rows before locking a period or closing the year. Recheck at confirmation. Resolve earlier stranded records with a separate authorized action and reason.

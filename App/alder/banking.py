@@ -1,4 +1,4 @@
-"""CSV review and one-to-one statement matching."""
+"""CSV review and exact or grouped statement matching."""
 import csv
 import io
 from .core import day, field, money, require, rows, number, find, decimal_text, digest, pack
@@ -12,10 +12,12 @@ def preview(c,p):
     require(reader.fieldnames==["date","description","amount","reference"],
             "Expected the header date,description,amount,reference in that order.")
     seen={}
+    signatures={}
     for x in c.events("Bank row"):
         d=x["data"]
         if d["bank"]==bank:
             key=d.get("reference",x["ref"]).casefold()
+            signatures.setdefault((x["day"],d["amount"],d["memo"].strip().casefold()),[]).append(d.get("reference",x["ref"]))
             seen.setdefault(key,{})[x["day"],d["amount"],d["memo"]]=x["id"]
     result = []
     try:
@@ -26,13 +28,17 @@ def preview(c,p):
             when,amt,memo=day(row["date"]),money(row["amount"],signed=True),field(row,"description",160)
             signature=when,amt,memo
             duplicate=signature in group
-            conflict=bool(group and not duplicate)
+            candidates=signatures.get((when,amt,memo.strip().casefold()),[])
+            similar=candidates[0] if len(candidates)==1 else None
+            conflict=bool((group or similar) and not duplicate)
             item=dict(day=when,memo=memo,amount=amt,ref=ref,duplicate=duplicate,conflict=conflict)
+            if len(candidates)>1 and not group: item.update(possible=len(candidates))
             if conflict:
                 # Bind approval to both the incoming row and the alternatives the reviewer saw.
-                shown=list(group)[-4:]
+                shown=list(group)[-4:] or [(when,amt,memo)]
+                if not group: item.update(similar=similar)
                 item.update(prior=[dict(day=a,amount=b,memo=d) for a,b,d in shown],priorCount=len(group),
-                    review=digest(pack([ref,signature,shown,len(group)]).encode()))
+                    review=digest(pack([ref,signature,shown,len(group),similar]).encode()))
             group.setdefault(signature,None)
             result.append(item)
     except (KeyError,csv.Error,ValueError,TypeError) as exc:
@@ -49,9 +55,10 @@ def banking(c,p):
         needed={r["review"] for r in records if r["conflict"]}
         require(type(decisions) is dict and set(decisions)==needed and all(v in ("keep","skip") for v in decisions.values()),
                 "Review all reused references. Go back and refresh the preview if your books changed.")
-        added=skipped=0
+        added=skipped=duplicates=0
         for row in records:
             if row["duplicate"]:
+                duplicates+=1
                 continue
             ref=row["ref"]
             if row["conflict"]:
@@ -63,7 +70,10 @@ def banking(c,p):
             c.event("Bank row",row["day"],dict(bank=bank,memo=row["memo"],amount=row["amount"],
                     reference=row["ref"],distinct=row["conflict"]),ref=ref)
             added+=1
-        return {"added":added,"skipped":skipped}
+        receipt=dict(added=added,skipped=skipped+duplicates,duplicates=duplicates,excluded=skipped,sourceRows=len(records))
+        if added or skipped:
+            c.event("Statement import",max(x["day"] for x in records),dict(receipt,bank=bank,fingerprint=digest(p["csv"].encode()),decisions=decisions))
+        return receipt
     end = day(p.get("day"))
     recovery=p["action"]=="recoverBank"
     reason=""
@@ -90,22 +100,50 @@ def banking(c,p):
     used = set()
     movement = 0
     checked = []
+    byrow={}
+    approved=[]
+    from .cheques import instruments,statement_number
+    labels=instruments(c)
+    references={x["serial"] for x in labels if x["bank"]==bank}
+    active={x["line"]:x["serial"] for x in labels if x["bank"]==bank and x["active"]}
     for pair in pairs:
         require(isinstance(pair,dict),"Select the matching journal lines.")
         row = c.get(pair.get("row"),"Bank row")
         line = find(c.db,"""SELECT l.*,j.day FROM lines l JOIN journals j ON j.id=l.journal
                      WHERE l.book=? AND l.id=? AND j.sealed=1""",c.id,number(pair.get("line")))
-        require(row["id"] not in used and row["data"]["bank"]==line["code"]==bank and
-                line["amount"]==row["data"]["amount"] and max(row["day"],line["day"])<=end,
-                "Each statement row needs a unique line in the same account, with equal signed amount and eligible date.")
+        require(row["data"]["bank"]==line["code"]==bank and max(row["day"],line["day"])<=end,
+                "Match a line in this account dated through the statement end.")
+        require((line["amount"]>0)==(row["data"]["amount"]>0),"Group movements of the same sign only.")
+        named=statement_number(row,references)
+        if named and named!=active.get(line["id"]):
+            c.allow("Owner","Reviewer")
+            require(pair.get("verified")=="yes" and str(pair.get("serial",""))==str(active.get(line["id"],"")),
+                    f"Statement names cheque {named}. Verify the conflicting number and record evidence before matching.",409)
+            approved.append(dict(row=row["id"],line=line["id"],named=named,selected=active.get(line["id"]),reason=field(pair,"reason",220)))
+        item=byrow.setdefault(row["id"],dict(total=0,amount=row["data"]["amount"],fee=0,day=row["day"],parts=0))
+        item["total"]+=line["amount"]
+        item["parts"]+=1
+        if pair.get("fee"):
+            require(not recovery and item["fee"]==0 and item["amount"]>0 and bank!="2150","Use one fee per open deposit.")
+            item["fee"]=money(pair["fee"],zero=True)
         used.add(row["id"])
-        movement+=line["amount"]
         checked.append((row["id"],line["id"]))
+    for rid,item in byrow.items():
+        fee=item["fee"]
+        require(item["amount"]==item["total"]-fee,"Statement amount must equal selected lines less any processing fee.")
+        if item["amount"]<0:
+            require(item["parts"]==1,"Match each payment to its own statement row.")
+        if fee:
+            j=c.post(item["day"],"Deposit processing fee / bank row "+str(rid),"Deposit fee",[("5800",fee),(bank,-fee)])
+            fee_line=find(c.db,"SELECT id FROM lines WHERE book=? AND journal=? AND code=?",c.id,j,bank)
+            checked.append((rid,fee_line["id"]))
+        movement+=item["amount"]
     pending={x["id"] for x in state}
     require(len({x[1] for x in checked})==len(checked),"Use a ledger line only once per statement.")
     require(pending==used,"Match every unprocessed statement row through this date.")
     require(opening+movement==ending, "Statement difference is "+decimal_text(ending-opening-movement)+". Check the signed balances.")
-    eid = c.event("Reconciliation",end,dict(bank=bank,opening=opening,movement=movement,ending=ending,count=len(used),
+    at_sign=c.db.execute("SELECT coalesce(max(id),0) FROM journals WHERE book=?",(c.id,)).fetchone()[0]
+    eid = c.event("Reconciliation",end,dict(lastJournal=at_sign,bank=bank,opening=opening,movement=movement,ending=ending,count=len(used),decisions=approved,groups=[dict(row=k,**x) for k,x in byrow.items() if x["parts"]>1 or x["fee"]],
                   **(dict(recovered=True,reason=reason,lock=c.info["locked"]) if recovery else {})),
                   ref=bank+"/"+end)
     if recovery:
@@ -168,4 +206,3 @@ def review(c,p):
                   reference=item["ref"],rowDay=item["day"],statement=item["statement"],locked=c.info["locked"],
                   previous=item["version"]),parent=ident)
     return {"event":event}
-

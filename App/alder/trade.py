@@ -123,6 +123,14 @@ def issue(c,p):
     t = tax(c,p,net,sale)
     gross = net+t["tax"]-t["use"]
     require(0<gross<=999_999_999_999,"Document total exceeds the limit.")
+    repeated=None
+    if not sale:
+        other="Expense" if typ=="Bill" else "Bill"
+        hit=next((x for x in c.events(other) if x["data"]["contact"]==contact["id"] and x["ref"].casefold()==ref.casefold()),None)
+        if hit and hit["data"]["gross"]==gross and hit["data"]["currency"]==curr:
+            require(str(hit["id"])==str(p.get("distinctFrom")) and p.get("distinct")=="yes",
+                    f"This supplier already has {other} {ref}. Attach a receipt to the existing document or confirm a distinct purchase.",409)
+            repeated=dict(source=hit["id"],reason=field(p,"distinctReason",210))
     carrying = rounded(fx*gross)
     tax_value = rounded(fx*t["tax"])
     recovery = rounded(fx*t["recover"])
@@ -136,7 +144,7 @@ def issue(c,p):
         lines = [*commerce.allocate(items,carrying+use-recovery,code),("1300",recovery),(counter,-carrying),("2100",-use)]
     tag = field(p,"tag",60,True)
     j = c.post(when,f"{ref} · {contact['ref']} · {memo}",typ,[l for l in lines if l[1]],tag)
-    eid=c.event(typ,when,dict(items=items,order=order_id,address=commerce.latest(c,contact)["data"]["address"],contact=contact["id"],name=contact["ref"],due=due,code=code,memo=memo,
+    eid=c.event(typ,when,dict(items=items,distinctPurchase=repeated,order=order_id,address=commerce.latest(c,contact)["data"]["address"],contact=contact["id"],name=contact["ref"],due=due,code=code,memo=memo,
                    currency=curr,rate=str(fx),quote=source,net=net,gross=gross,carrying=carrying,
                    treatment=t,taxValue=tax_value,recovery=recovery,tag=tag,**({"supplierRef":ref} if typ=="Bill" else {})),ref=storage_ref,journal=j,parent=contact["id"])
     if order_id:
@@ -154,6 +162,8 @@ def settle(c,p):
     remaining,carrying = open_item(doc,allocations)
     require(remaining>0,"This document has been settled.")
     ref = field(p,"ref",60)
+    if p["action"]!="credit":
+        require(not any(x["ref"].casefold()==ref.casefold() for x in c.events("Payment")),"This payment reference is already used. Give this bank movement its own unique reference.",409)
     if p["action"]=="credit":
         require(not allocations,"A full credit requires a completely unpaid document.")
         lines = [(x["code"],-x["amount"]) for x in c.db.execute(
@@ -192,4 +202,3 @@ def trade(c,p):
     else:
         event = settle(c,p)
     return {"event":event}
-

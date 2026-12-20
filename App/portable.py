@@ -58,7 +58,9 @@ def prepare():
     if not DB.exists():
         require(not MARKER.exists() and not any(BACKUPS.glob("Alder-*.sqlite3")),
                 "The original ledger is missing. Restore a backup before opening this folder again.")
-        init(DB)
+    elif DB.stat().st_size==0:
+        raise Problem("Empty books file. Restore a verified backup first.")
+    init(DB)
     clear_and_verify()
     if not MARKER.exists():
         MARKER.write_text("The ledger for this folder is Books/Alder.sqlite3. Keep this marker with it.\n",encoding="ascii")
@@ -122,4 +124,3 @@ if __name__=="__main__":
     except Exception as exc:
         announce("ERROR The app could not complete safely. Keep the original drive and backup copies. "+type(exc).__name__)
         sys.exit(4)
-

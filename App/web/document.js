@@ -31,7 +31,6 @@ export function documentView(key){
  ${d.currency!==b.currency?`<p>Functional value ${cash(d.carrying)} ${b.currency} at ${h(d.rate)} · ${h(d.quote)}</p>`:''}</td></tr>`}
  </tbody></table></div></div>
  ${can()&&!sameBalance&&open>0n?'<div class="noPrint">'+note('Check later activity and select the latest report date before recording a payment.')+'</div>':''}
- <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&open>0n&&!allRelated.length?btn('credit','Full credit','','outline',id):''}
+ <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&sameBalance&&open>0n&&!allRelated.length?btn('credit','Full credit','','outline',id):''}
  ${laterButton(id,through)}${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
 }
-

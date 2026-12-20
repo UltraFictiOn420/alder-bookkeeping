@@ -29,7 +29,7 @@ function trades(sale){
  const d=e.data,c=d.currency
  return [docLink(e),h(d.name),date(e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
  cash(d.gross,c)+' '+c,cash(e.open,c),tradeAction(e,sale)]
- }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.'))+orderList(sale)
+ }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.','docList'))+orderList(sale)
 }
 function contacts(){
  return heading('Contacts','Customer and supplier records',add('contact','Customer','Customer')+add('contact','Supplier','Supplier'))+
@@ -41,7 +41,7 @@ function accounting(){
  const data=S.data
  const rows=new Set(data.lines.filter(l=>match(l.memo,l.code,l.kind,l.tag,l.journal)).map(l=>l.journal))
  return heading('Accounting','All posted entries · '+data.book.currency,(can()?btn('journalPreview','Import CSV','Upload','outline'):'')+add('account','Account')+add('journal','Journal entry'))+
- panel('',toolbar(tabs(['Journal','Chart of accounts','Drafts & recurring','Audit trail'],S.tab),searchBox())+
+ workList('journal')+panel('',toolbar(tabs(['Journal','Chart of accounts','Drafts & recurring','Audit trail'],S.tab),searchBox())+
  (S.tab==='Drafts & recurring'?planList():S.tab==='Journal'?activity(data.lines.filter(l=>rows.has(l.journal)),Infinity):S.tab==='Chart of accounts'?
  table(['Code','Account','Class','Posting','#Balance'],data.accounts.filter(a=>match(a.name,a.code,a.kind)).map(a=>[
  btn('accountDetail',a.code,'','link',a.code),h(a.name),h(a.kind),a.control&&!['bank','card'].includes(a.control)?badge('Subledger'):badge('Direct','green'),cash(data.balances[a.code])]),'No matching accounts.')+
@@ -50,10 +50,11 @@ function accounting(){
 }
 export function reportData(){
  const r=S.data.reports[S.report]||S.data.reports['Income statement'],field=r.columns.indexOf('Account')
- const rows=r.rows.filter(row=>(!S.account||field<0||row[field]===S.account)&&match(...row))
+ const rows=r.rows.filter(row=>(!S.account||field<0||row[field]===S.account)&&(!S.query||match(...row.map((v,i)=>S.data.moneyColumns.includes(r.columns[i])&&typeof v==='number'?[minor(v),cash(v),cash(v,S.data.book.currency,false)].join(' '):v))))
  if(S.sort!=null){
   const k=S.sort
   const totals=[]
+  if(S.report==='Cash flow analysis'&&rows.at(-1)?.[0]==='Net movement')totals.push(rows.pop())
   if(r.columns[0]==='Account')while(rows.length&&rows.at(-1)[0]===''&&['Total','Net income','Total assets','Liabilities and equity'].includes(rows.at(-1)[1]))totals.unshift(rows.pop())
   rows.sort((a,b)=>S.direction*(typeof a[k]==='number'?(a[k]<b[k]?-1:a[k]>b[k]?1:0):String(a[k]).localeCompare(String(b[k]))))
   rows.push(...totals)
@@ -76,15 +77,17 @@ function reports(){
  ${r.note?`<p class="caption">${h(r.note)}</p>`:''}${S.query?note('Filtered view. Any totals shown are for the entire report.'):''}
  ${rows?`<div class="scroll"><table class="report"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching balances or transactions.')}`,badge(S.data.book.currency))
 }
+import {bankChoices} from './matching.js'
 function banking(){
  const list=bankList(true)
  if(!list.some(x=>x[0]===S.bank))S.bank=list[0][0]
  const data=S.data,k=S.bank
  const cleared=new Set(data.matches.map(x=>x.line)),matched=new Set(data.matches.map(x=>x.bankrow))
  const numbers=new Map()
- for(const x of data.cheques.register)if(x.state!=='Void'&&x.bankLine)numbers.set(x.bankLine,[...(numbers.get(x.bankLine)||[]),x.serial])
+ for(const x of data.instruments)if(x.active)numbers.set(x.line,[...(numbers.get(x.line)||[]),x.serial])
  const bankMemo=l=>(numbers.has(l.id)?'Cheque '+numbers.get(l.id).join(', ')+' · ':'')+l.memo
  const available=data.lines.filter(x=>x.code===k&&!cleared.has(x.id))
+ const picker=bankChoices(available)
  const pendingBank=data.bankOpen.filter(x=>!x.excluded)
  const recover=!!S.bankRecovery&&senior()&&pendingBank.some(x=>x.bank===k&&x.held&&x.locked&&!x.late)
  const rows=pendingBank.filter(x=>x.bank===k&&(recover?x.held&&x.locked&&!x.late:!x.held)).map(x=>eventBy(x.id))
@@ -92,13 +95,11 @@ function banking(){
  const opening=last?.data.ending||0
  return heading('Banking','Reconcile signed statement movements to posted ledger lines.',btn('go','Cheques','Printer','outline','Cheques')+goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
  toolbar(`<select id="bank" aria-label="Bank account">${opts(list.map(([code,label])=>[code,label+' · '+pendingBank.filter(x=>x.bank===code).length+' pending']),k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
- bankIssues(k)+
+ toolbar(goReport('Bank to books'),goReport('Outstanding bank items'))+bankIssues(k)+
  panel(recover?'Recover a locked statement':'Statement matching',`<form data-action="${recover?'recoverBank':'reconcile'}" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
  ${table(['Date','Description','#Amount','Matching ledger line'],rows.map(x=>{
- const choices=available.filter(l=>l.amount===x.data.amount)
- let exact=choices.filter(l=>l.day===x.day)
- return [date(x.day,true),h(x.data.memo)+'<br><small>'+h(x.data.reference||x.ref)+'</small>'+(senior()&&!recover?'<br>'+btn('bankReview','Review row','','outline small',x.id):''),cash(x.data.amount),`<select aria-label="Match ${h(x.data.reference||x.ref)}" name="row${x.id}" data-day="${x.day}" data-match="${x.id}">${opts([['','Choose a line'],...choices.map(l=>[l.id,date(l.day)+' · J'+l.journal+' '+bankMemo(l)])],exact.length===1?exact[0].id:'')}</select>`]
+ return [date(x.day,true),h(x.data.memo)+'<br><small>'+h(x.data.reference||x.ref)+'</small>'+(senior()&&!recover?'<br>'+btn('bankReview','Review row','','outline small',x.id):''),cash(x.data.amount),picker(x)]
  }),'No rows ready for matching. Check exceptions above or import a CSV.')}
  ${recover?recoveryForm():''}
  ${can()?`<div class="inline-form">${input('day','Statement end',recover?data.book.locked:iso(),'date')}${amt('Signed closing balance','ending')}<button class="btn primary">${recover?'Record recovery':'Reconcile'}</button></div><div class="error" role="alert" hidden></div>`:''}</form>`,badge(rows.length+' pending'))+
@@ -142,12 +143,14 @@ function insights(){
  for(const e of expenses)flags.push([badge('Missing file'),lineLink(e.journal),'Check whether a receipt should be attached.'])
  return panel('Local review assistant',note('These are suggestions from checks on this ledger. Review the evidence before deciding whether to make a correction. No records are changed.')+table(['Check','Source','Suggested review'],flags,'No matches for these checks. This does not certify the accounts.'))
 }
+import {backlog} from './guard.js'
+import {classroom} from './study.js'
 function review(){
  const data=S.data,v=data.stats,tasks=pending(),files=evt('File'),reviewed=evt('Review').map(e=>e.journal)
  const candidates=data.lines.filter(l=>!reviewed.includes(l.journal))
  const unfiled=candidates.filter(l=>!files.some(e=>e.journal===l.journal))
  const stats=[['AR control',v.arDifference],['AP control',v.apDifference],['Sales tax',v.taxDifference],['Input tax',v.inputDifference]]
- return heading('Review',subt(),period()+btn('assistant',S.assistant?'Hide assistant':'Local assistant','Lightbulb','outline')+add('task','Add task'))+recoverNotice()+
+ return heading('Review',subt(),period()+btn('assistant',S.assistant?'Hide assistant':'Local assistant','Lightbulb','outline')+add('task','Add task'))+recoverNotice()+backlog()+
  (owner()?toolbar(btn('yearclose','Year-end closing','LockKeyhole','outline'),data.book.locked?'Locked through '+data.book.locked:'No locked periods'):'')+
  panel('Control differences',`<div class="checks">${stats.filter(([name])=>name!=='Input tax'||data.book.country==='CA').map(([n,a])=>`<div>${h(n)}${badge(cash(a),a?'red':'green')}</div>`).join('')}</div>`)+
  panel('Open tasks',table(['Due','Task','Assigned to',''],tasks.map(e=>[date(e.day,true),h(e.data.name),h(e.data.owner),can()?btn('complete','Complete','Check','outline small',e.id):'']),'No open tasks.'),
@@ -166,7 +169,7 @@ function practice(){
  const item=ls.find(x=>x.id===S.lesson)||ls[0],done=ls.filter(x=>x.passed).length
  const answers=evt('Attempt').filter(x=>x.data.id===item.id)
  const last=answers.at(-1)?.data
- return heading('Practice centre',done+' of '+ls.length+' completed · '+evt('Attempt').length+' attempts',btn('practice','New scenario','Plus','outline')+btn('reset','Reset practice','RotateCcw','outline'))+
+ return heading('Practice centre',done+' of '+ls.length+' completed · '+evt('Attempt').length+' attempts',btn('practice','New scenario','Plus','outline')+btn('reset','Reset practice','RotateCcw','outline'))+classroom()+
  `<div class="learn">${panel('Your lessons',`<div class="lessons">${ls.map(l=>btn('lesson',l.id+'. '+l.title,l.passed?'CircleCheck':'CircleDashed',l.id===item.id?'on':'',l.id)).join('')}</div>`)}
  ${panel(item.title,`<div class="lesson"><h3>${h(item.question)}</h3>${item.choices.map((x,i)=>btn('answer',x,'','answer',item.id+'-'+(i+1))).join('')}
  ${last?`<div class="feedback ${last.correct?'yes':''}"><strong>${last.correct?'Correct':'Review your answer'}</strong><p>You chose “${h(last.selected)}”. ${last.correct?'':'The answer is “'+h(last.solution)+'”.'}</p><p>${h(last.reason)}</p>
@@ -175,8 +178,9 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.3.2',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.3.3',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
+ (owner()?panel('Compare copies',note('Compare this company with a record exported from another copy of the same upgraded file. Includes posted and recorded activity. No entries are imported or merged.')+toolbar(btn('saveIdentity','Export comparison record','Download','outline')+btn('compareIdentity','Compare a record','FileText','outline'),'File ID · '+h(S.data.origin))):'')+
  panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+
  panel('My sign-in',toolbar(btn('password','Change passphrase','KeyRound','outline')+(u.protected?badge('Authenticator enabled','green'):btn('mfa','Add authenticator','ShieldCheck','outline'))+btn('logout','Sign out','LogOut','outline')))+
  panel('Regional display',toolbar(`<select id="locale" aria-label="Dates and numbers">${opts([['en-CA','English · Canada'],['fr-CA','Français · Canada'],['en-US','English · United States']],S.locale)}</select>`,'Dates and figures only. Navigation is in English.'))
@@ -185,4 +189,3 @@ export function page(){
  return ({Overview:overview,Sales:()=>trades(true),Purchases:()=>trades(false),Banking:banking,Cheques:chequePage,Contacts:contacts,Accounting:accounting,Reports:reports,
  'Tax centre':tax,Employees:staffPage,Payroll:staffPage,Operations:operations,Review:review,Documents:documents,Practice:practice,Settings:settings,Help:helpPage})[S.page]()
 }
-

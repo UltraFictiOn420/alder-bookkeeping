@@ -1,6 +1,8 @@
 import { $,all,S,h,icon,btn,square,brand,badge,minor,cash,iso,date,evt,eventBy,can,senior,owner,ac,acList,bankList,eventList,totals,opts,select,input,amt,when,note,empty,tabs,panel,table,lineLink,docLink,cards,download,api,toast,error,modal,form,full,hidden,heading,center,userMenu,pickRange } from './ui.js'
 
 import {itemSection,itemsValue,updateTotal} from './commerce.js'
+import {matchData} from './matching.js'
+import {setupDates} from './terms.js'
 import {ops} from './pages.js'
 import {staffValues} from './staff.js'
 const optional=(key,name,v='')=>input(key,name,v,'text','data-opt')
@@ -43,6 +45,7 @@ export function issue(kind,source=null){
  select('tax','Tax treatment',[['','Choose treatment'],...rules,...d.treatments])+input('evidence','Tax basis / evidence')+
  (d.book.country==='CA'&&!sale?full('<label class="check"><input type="checkbox" name="recover">Claim all eligible GST/HST or QST on this purchase. I verified eligibility.</label>'):'')+
  full(optional('tag','Project / department',source?.data.tag||''))+full(note('Use Tax centre to set up approved rates. Verify the tax evidence and registration before posting.')),review,true)
+ setupDates($('dialog form'))
  if(!source)$('dialog form footer').insertAdjacentHTML('afterbegin',btn('storeWork','Save unfinished draft','FileText','outline'))
  if(source){
   updateTotal();for(const x of all('#items input'))x.readOnly=true
@@ -79,19 +82,18 @@ export async function openForm(a,v){
   optional('classification','Tax classification')+optional('locality','Local jurisdiction')+optional('tax_area','Tax jurisdictions')+optional('payroll','Payroll jurisdictions')+
   optional('registrations','Registrations · omit private IDs')+optional('timezone','Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone)+
   full(note('Accrual ledger. Framework labels are descriptive. Confirm the currency and jurisdiction carefully. They are fixed at creation.')),'Create business',true);break
- case 'practice':form(a,'Create a practice company',full(select('scenario','Choose a fictional business',Object.entries(s.scenarios).map(([n,[name,co,r]])=>[n,n+' · '+name+' ('+co+'–'+r+')'])))+full(note('Each company begins with fictional invoices, payments and bills. Practice stays separate from your clients.')),'Start practice');break
  case 'reset':form(a,'Reset '+b.name,full(note('Archive this practice ledger and its lesson history. A fresh copy opens with new sample records.'))+full(confirmInput('RESET')),'Reset practice');break
  case 'period':form('range','Reporting period',full(`<div class="row">${[['month','Month'],['quarter','Quarter'],['year','Fiscal year'],['six','6 months']].map(([k,t])=>btn('preset',t,'','outline small',k)).join('')}</div>`)+
  input('start','From',S.start,'date')+input('end','Through',S.end,'date'),'Apply dates');break
  case 'journal':form(a,'New journal entry',select('kind','Entry type',['Journal','Opening','Adjustment','Accrual','Prepayment'])+when()+memo()+tag()+
   full(`<div id="lines">${journalLine()+journalLine()}</div><div class="spread">${btn('addLine','Add line','Plus','outline small')}<strong id="difference">Enter debits and credits</strong></div>`)+
-  full(note('Use the related workflow for receivables, payables and other controlled accounts.')),review,true);break
+  full(note('Use the related workflow for receivables, payables and other controlled accounts.')),review,true);$('dialog form footer').insertAdjacentHTML('afterbegin',btn('storeWork','Save incomplete','FileText','outline'));break
  case 'account':form(a,'Add account',input('code','Account code')+input('name','Account name')+select('kind','Class',['Asset','Liability','Equity','Revenue','Expense'])+
   select('control','Role',[['general','General'],['bank','Bank or cash · asset'],['card','Credit card · liability']]),'Create account');break
  case 'issue':issue(v);break
  case 'settle':{
   const e=eventBy(v),doc=d.documents.find(x=>x.id==v)
-  form(a,(e.kind==='Invoice'?'Receive payment · ':'Pay bill · ')+e.ref,hidden('id',v)+when()+input('ref','Payment reference')+amt('Amount · '+e.data.currency,'amount',minor(doc.open))+bank()+fx(e.data.currency)+full(note('Records a completed payment. No money is transferred.')),review);break}
+  form(a,(e.kind==='Invoice'?'Receive payment · ':'Pay bill · ')+e.ref,hidden('id',v)+when()+input('ref','Unique bank payment reference')+amt('Amount · '+e.data.currency,'amount',minor(doc.open))+bank()+fx(e.data.currency)+full(note('Records a completed payment. No money is transferred.')),review);break}
  case 'credit':form(a,'Full credit · '+eventBy(v).ref,hidden('id',v)+when()+input('ref','Credit note reference')+full(input('memo','Reason')),review);break
  case 'reverse':form(a,'Reverse J'+v,hidden('id',v)+when()+input('memo','Reason'),review);break
  case 'task':form(a,'New task',full(input('name','What needs attention?'))+input('day','Due date',iso(),'date')+optional('owner','Assigned to'),'Add task');break
@@ -153,7 +155,7 @@ export async function values(el){
   }
  }
  if(a==='reconcile'||a==='recoverBank'){
-  p.pairs=all('[data-match]',el).filter(x=>x.value&&x.dataset.day<=p.day).map(x=>({row:x.dataset.match,line:x.value}))
+  p.pairs=matchData(el,p)
   for(const k of Object.keys(p))if(k.startsWith('row'))delete p[k]
  }
  if(a==='account'&&p.control==='general')p.control=''
@@ -167,4 +169,3 @@ export async function values(el){
  }
  return p
 }
-

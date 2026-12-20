@@ -1,3 +1,7 @@
+import {saveIdentity,compareIdentity} from './copies.js'
+import {pickLines} from './matching.js'
+import {chooseCompany,step} from './study.js'
+import {fixShift,chargeSheet} from './guard.js'
 import {protect,resumeWork,storeWork,askRemoval,workKey,reviewCell,decisions} from './work.js'
 import {closeForm,inspectClose,reviewBank,recoverTime,advanceForm} from './guard.js'
 import {laterActivity,duplicateBill,eligible} from './settlement.js'
@@ -100,7 +104,8 @@ function exportCSV(){
  const esc=x=>'"'+String(x).replaceAll('"','""')+'"'
  const rows=r.rows.map(row=>row.map((v,i)=>S.data.moneyColumns.includes(r.columns[i])?minor(v):
  typeof v==='string'&&/^[\s]*[=+\-@]/.test(v)?"'"+v:v))
- const lines=[[S.data.book.name.replace(/^([=+\-@])/,"'$1"),S.report,S.start,S.end,S.data.book.currency],r.columns,...rows]
+ const lines=[[S.data.book.name.replace(/^([=+\-@])/,"'$1"),S.report,S.start,S.end,S.data.book.currency],
+ ['Visible rows',rows.length,'Account '+(S.account||'all'),'Filter '+(S.query||'none'),'Order '+(S.sort==null?'default':r.columns[S.sort]+(S.direction===1?' ascending':' descending')),new Date().toISOString()],r.columns,...rows]
  download('\ufeff'+lines.map(r=>r.map(esc).join(',')).join('\r\n'),S.report+'-'+S.end+'.csv','text/csv;charset=utf-8')
 }
 function ruleView(id){
@@ -122,10 +127,19 @@ async function action(a,v,el){
  if(chequeAction(a,v)||await craAction(a,v))return
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
  switch(a){
+ case 'practice':chooseCompany();break
+ case 'exerciseStep':await step(v,go,reload,openForm,report);break
+ case 'chargeSheet':chargeSheet(v);break
+ case 'correctTime':fixShift(v);break
  case 'lock':case 'yearclose':closeForm(a);break
+ case 'refreshClose':{const [mode,day]=v.split('|');await reload();await inspectClose({mode,day});break}
  case 'changeCutoff':closeForm(...v.split('|'));break
  case 'recoverTime':recoverTime(v);break
  case 'advanceLeave':advanceForm(v);break
+ case 'saveIdentity':await saveIdentity();break
+ case 'compareIdentity':await compareIdentity();break
+ case 'pickLines':pickLines(v);break
+ case 'attachPurchase':await storeWork(null,reload);await openForm('upload',v);break
  case 'bankReview':reviewBank(v);break
  case 'goBank':S.bank=v;S.bankRecovery=false;go('Banking');break
  case 'toggleRecovery':S.bankRecovery=!S.bankRecovery;render();break
@@ -137,7 +151,7 @@ async function action(a,v,el){
  case 'storeWork':await storeWork(null,reload);break
  case 'removeWork':askRemoval(v);break
  case 'eraseWork':await storeWork(v,reload);break
- case 'resumeWork':resumeWork(v,issue);break
+ case 'resumeWork':await resumeWork(v,issue);break
  case 'menu':toggleMenu(!$('.layout').classList.contains('open'));break
  case 'attention':{
   if(v==='Banking'){
@@ -208,8 +222,9 @@ async function action(a,v,el){
 async function commit(p,notify=true){
  const result=await api(p.action,p)
  if(p.action==='issue'&&p.workId){S.page=p.kind==='Invoice'?'Sales':'Purchases';resetFilters();if(p.kind==='Expense')S.filter='Expenses'}
+ if(p.action==='scheduleCharges'){S.page='Review';resetFilters()}
  if(p.action==='employee'){S.page='Employees';resetFilters()}
- if(['hours','timeDecision','recoverTime','withdrawTime'].includes(p.action)){S.page='Employees';resetFilters();S.tab='Timesheets'}
+ if(['hours','timeDecision','recoverTime','correctTime','withdrawTime'].includes(p.action)){S.page='Employees';resetFilters();S.tab='Timesheets'}
  if(['payRun','cancelRun'].includes(p.action)){S.page='Payroll';resetFilters()}
  if(['savePlan','postPlan','skipPlan','stopPlan'].includes(p.action)){S.page='Accounting';resetFilters();S.tab='Drafts & recurring'}
  if(p.action==='account')S.tab='Chart of accounts'
@@ -226,7 +241,8 @@ async function commit(p,notify=true){
  if(p.action==='order')commerceAction('orderView',result.event)
  if(p.action==='changeContact')commerceAction('contactView',p.id)
  if(p.action==='issue'&&p.order)documentView(result.event)
- if(notify)toast(['import','journalImport'].includes(p.action)?result.added+' records imported':result.signedOut?'Sign in again to continue.':'Saved successfully')
+ if(p.action==='fieldExercise'){toast(result.correct?'Correct. Your result is in Practice.':'Check the hint and try again.');return}
+ if(notify)toast(['import','journalImport'].includes(p.action)?p.action==='import'?result.sourceRows+' rows · '+result.added+' added · '+result.duplicates+' duplicates · '+result.excluded+' excluded':result.added+' records imported':result.signedOut?'Sign in again to continue.':'Saved successfully')
 }
 async function submit(el){
  const a=el.dataset.action,fields=await values(el)
@@ -243,7 +259,7 @@ async function submit(el){
   Object.assign(S,{...fields,range:'custom'});await reload();if(el.dataset.statement)statementView(el.dataset.statement);return
  }
  const p={...fields,action:a,book:S.id,request:el.dataset.key}
- if(a==='issue')Object.assign(p,workKey(el))
+ if(a==='issue'||a==='journal')Object.assign(p,workKey(el))
  if(a==='savePlan')p.payload=planPayload()
  if(a==='combine'){
   const r=await api(a,fields)
@@ -270,7 +286,15 @@ async function run(fn){
  if(S.busy)return
  S.busy=true
  all('.error').forEach(x=>x.hidden=true)
- try{await fn()}catch(e){error(e)}finally{S.busy=false}
+ try{await fn()}catch(e){error(e)
+  if(e.message.includes('period changed since review')){
+   const f=$('dialog form'),a=f?.dataset.action
+   if(f&&['yearclose','lock'].includes(a)){
+    const day=$('[name=day]',f).value
+    modal('Review changed',full(note(e.message))+'<footer>'+btn('refreshClose','Refresh and review','','primary',a+'|'+day)+'</footer>')
+   }
+  }
+ }finally{S.busy=false}
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]')
@@ -332,4 +356,3 @@ document.addEventListener('invalid',e=>{for(let el=e.target.parentElement;el;el=
 dialog.addEventListener('cancel',e=>{if(protect()){e.preventDefault();return}S.preview=null;clearDraft();clearFind()})
 pickRange('six')
 reload().catch(e=>{$('#app').innerHTML=`<main><h1>Cannot load Alder</h1>${note(e.message)}</main>`})
-

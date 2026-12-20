@@ -17,6 +17,9 @@ def list_books(db, uid):
 def foundation(c, p):
     a = p["action"]
     if a=="journal":
+        if "workId" in p:
+            from .unfinished import finish
+            finish(c,p,"Journal")
         return {"journal":c.manual(p)}
     if a=="reverse":
         from .cheques import require_voided
@@ -36,7 +39,7 @@ def foundation(c, p):
         cutoff = day(p.get("day"))
         require(c.info["locked"] < cutoff <= date.today().isoformat(),"Move the lock forward through today at most.")
         from .closing import guard_lock,require_ready
-        require_ready(c,cutoff)
+        require_ready(c,cutoff,p)
         guard_lock(c,cutoff)
         require(p.get("confirm")=="LOCK", "Type LOCK to confirm the permanent cutoff.")
         c.db.execute("UPDATE books SET locked=? WHERE id=?", (cutoff,c.id))
@@ -65,6 +68,8 @@ def dispatch(db, uid, p):
     if existing:
         require(existing["digest"]==signature,"This request ID was already used for different information.",409)
         return json.loads(existing["result"])
+    if action=="yearclose" and p.get("reviewKey"):
+        p={k:v for k,v in p.items() if k not in ("eventRevision","revision")}
     if c and "eventRevision" in p:
         latest=db.execute("SELECT coalesce(max(id),0) FROM events WHERE book=?",(c.id,)).fetchone()[0]
         require(p["eventRevision"]==latest,"A source record changed. Check your inputs and review again.",409)
@@ -93,17 +98,23 @@ def dispatch(db, uid, p):
     elif action in ("yearclose","advance","taxpayment"):
         from .closing import fiscal_close,advance,tax_settlement
         result={"yearclose":fiscal_close,"advance":advance,"taxpayment":tax_settlement}[action](c,p)
+    elif action=="fieldExercise":
+        from .alberta import assess
+        result=assess(c,p)
     elif action in ("practice","reset","answer"):
         from .practice import practice, answer
         result = answer(c,p) if action=="answer" else practice(db,uid,p,c)
     elif action in ("contact","rule","approve","issue","settle","credit"):
         from .trade import trade
         if action=="issue" and "workId" in p:
-            unfinished.finish(c,p)
+            unfinished.finish(c,p,p.get("kind"))
         result = trade(c,p)
     elif action=="journalImport":
         from .imports import batch
         result=batch(c,p)
+    elif action=="scheduleCharges":
+        from .safety import catch_up
+        result=catch_up(c,p)
     elif action=="bankReview":
         from .banking import review
         result=review(c,p)
@@ -142,4 +153,3 @@ def trial(c,end="9999-12-31"):
         totals[line["code"]] += line["amount"]
     require(sum(totals.values())==0, "Ledger control failed. Stop and verify the backup.",500)
     return totals
-

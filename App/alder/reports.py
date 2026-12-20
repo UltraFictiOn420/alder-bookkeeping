@@ -138,6 +138,26 @@ def projections(c,start,end):
             d=e["data"]
             reconciliations.append([e["day"],d["bank"],d["opening"],d["movement"],d["ending"],d["count"]])
     report("Bank reconciliation","Date|Account|Opening|Cleared|Ending|Rows",reconciliations,"Completed statements through the cutoff.")
+    # Show the bridge as of the requested end. A later match cannot erase an outstanding item in this view.
+    settled={r[0] for r in c.db.execute("""SELECT m.line FROM matches m JOIN events e ON e.id=m.closing AND e.book=m.book
+        WHERE m.book=? AND e.day<=?""",(c.id,end))}
+    bridge=[]
+    left=[]
+    for code,a in accounts.items():
+        if a["control"] not in ("bank","card"): continue
+        last=next((e for e in reversed(events) if e["kind"]=="Reconciliation" and e["data"]["bank"]==code),None)
+        closing=last["data"]["ending"] if last else 0
+        remaining=[l for l in lines if l["code"]==code and l["id"] not in settled]
+        if not last and not remaining: continue
+        net=sum(l["amount"] for l in remaining)
+        bridge.append([code,last["day"] if last else "No statement",closing,net,total[code],total[code]-closing-net])
+        for l in remaining:
+            added=last and l["day"]<=last["day"] and l["journal"]>last["data"].get("lastJournal",10**18)
+            left.append([code,l["day"],l["journal"],l["memo"],l["amount"],"Added after reconciliation" if added else "Outstanding"])
+    report("Bank to books","Account|Statement end|Cleared|Outstanding|Balance|Difference",bridge,
+           "Statement ending plus outstanding items should equal the ledger. Inspect outstanding lines even when the difference is zero.")
+    report("Outstanding bank items","Account|Date|Journal|Description|Amount|Status",left,
+           "Unmatched ledger lines at the report cutoff. Older statements lack a posting checkpoint.")
     paid=sum(e["data"]["amount"]+e["data"]["recovery"] for e in events if e["kind"]=="Tax remittance" and e["day"]>=start)
     applied=sum(e["data"]["recovery"] for e in events if e["kind"]=="Tax remittance" and e["day"]>=start)
     stats = dict(assets=assets,liabilities=liabilities,equity=capital+earnings,revenue=revenue,expense=expense,profit=revenue-expense,
@@ -173,4 +193,3 @@ def projections(c,start,end):
     money=set(MONEY)
     schedules(report,events,children,documents,lines,start,end,money)
     return dict(stats=stats,reports=reports,documents=documents,moneyColumns=sorted(money))
-

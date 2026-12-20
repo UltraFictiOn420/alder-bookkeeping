@@ -182,6 +182,24 @@ def dispatch(c,p):
 
 
 
+def instruments(c):
+    """Expose cheque identities for matching without payee or earnings details."""
+    events=c.events()
+    if not any(x["kind"] in ISSUES for x in events): return []
+    return [dict(line=r["bankLine"],bank=r["bank"],serial=r["serial"],active=r["state"] not in ("Void","Reversed"))
+            for r in projection(c,events,True)["register"] if r["bankLine"]]
+
+
+def statement_number(row,known):
+    import re
+    d=row["data"]
+    ref=d.get("reference",row["ref"]).split("/",1)[-1].strip()
+    found=re.search(r"\b(?:cheque|check|chq|ck)\s*(?:no\.?)?\s*#?\s*(\d{1,9})\b",d["memo"]+" "+ref,re.I)
+    if found: return int(found[1])
+    if d["amount"]<0 and ref.isascii() and ref.isdigit() and int(ref) in known: return int(ref)
+    return None
+
+
 def record_clearances(c,checked,closing,end):
     """Remember the active instrument on the date the statement is confirmed."""
     events=c.events()
@@ -200,4 +218,3 @@ def record_clearances(c,checked,closing,end):
         kind="Payroll clearance" if entry["pay"] else "Cheque clearance"
         c.event(kind,end,dict(line=line,row=bankrow,statement=closing,serial=entry["serial"]),
                 ref=str(line),parent=entry["id"])
-

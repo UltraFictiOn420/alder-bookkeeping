@@ -11,7 +11,7 @@ from wsgiref.simple_server import WSGIRequestHandler,make_server
 from http import HTTPStatus
 
 from .core import Book,Problem,REGIONS,FRAMEWORKS,CURRENCIES,db_open,digest,pack,require,transaction
-from .practice import SCENARIOS
+from .practice import SCENARIOS,alberta
 from .identity import current,login,security
 from .service import list_books,dispatch
 from .workflow import snapshot,download
@@ -33,14 +33,14 @@ def api(db,p,token,cookies,port):
         new_token=login(db,p,action=="setup")
         cookies.append(("Set-Cookie",f"alder{port}={new_token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800"))
         return {"ok":True}
-    read=action in rates.READ or action in ("session","state","closeReview","preview","download","combine","workbook")
+    read=action in rates.READ or action in ("session","state","identityRecord","closeReview","preview","download","combine","workbook")
     with transaction(db,not read):
         user=current(db,token)
         if action=="session":
             if not user:
                 return dict(setup=not db.execute("SELECT 1 FROM users").fetchone(),user=None)
             return dict(user=user,books=list_books(db,user["id"]),regions=REGIONS,frameworks=FRAMEWORKS,
-                        currencies=CURRENCIES,scenarios={k:list(v[:3]) for k,v in SCENARIOS.items()})
+                        currencies=CURRENCIES,alberta=alberta.catalog(),scenarios={k:list(v[:3]) for k,v in SCENARIOS.items()})
         require(user,"Your session ended. Please sign in again.",401)
         uid=user["id"]
         if action=="logout":
@@ -63,7 +63,10 @@ def api(db,p,token,cookies,port):
                 return combine(c,p)
             if action=="closeReview":
                 from .closing import readiness
-                return readiness(c,p.get("day"))
+                return readiness(c,p.get("day"),p.get("mode","lock"))
+            if action=="identityRecord":
+                from .copies import record
+                return record(c)
             if action=="state":
                 return snapshot(c,p)
             if action=="download":
@@ -78,6 +81,8 @@ def api(db,p,token,cookies,port):
             require(isinstance(payload,dict) and payload.get("action") in
                     ("journal","issue","settle","reverse","credit","asset","depreciate","payroll","remit",
                      "receive","consume","borrow","repay","yearclose","advance","taxpayment","payRun","cancelRun","transfer","postPlan"),"Choose a posting to preview.")
+            if payload["action"]=="yearclose":
+                require(payload.get("reviewKey"),"Review the cutoff first.")
             c=Book(db,uid,payload.get("book"))
             c.write()
             prior=db.execute("SELECT coalesce(max(id),0) FROM journals WHERE book=?",(c.id,)).fetchone()[0]
@@ -99,6 +104,8 @@ def api(db,p,token,cookies,port):
             require(lines,"Request already posted. Reload your ledger.")
             return {"lines":lines,"revision":prior,"eventRevision":event_revision,"otherLines":other_lines,
                     "summary":preview_result.get("summary"),"details":preview_result.get("details")}
+        if action in ("lock","yearclose"):
+            require(p.get("reviewKey"),"Review the cutoff before signing off.")
         return dispatch(db,uid,p)
 
 
@@ -157,4 +164,3 @@ def server(path,port):
     http=make_server("127.0.0.1",port,None,handler_class=Handler)
     http.set_app(application(path,http.server_port))
     return http
-

@@ -25,6 +25,8 @@ def apply(people,events,cutoff):
     for ident,p in people.items():
         for bank in ("vacation","sick"):
             opening=p["opening"+bank.capitalize()]
+            if cutoff<p["hire"]:
+                opening=0
             net=opening
             earned=used=0
             future=[]
@@ -66,4 +68,3 @@ def advance(c,p):
     ref=c.event("Leave change",when,data,parent=ident)
     c.event("Leave change",award["day"],dict(data,hours=-hours,advanceId=ref,note="Offset / "+reason),parent=ident)
     return {"event":ref}
-

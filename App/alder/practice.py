@@ -13,6 +13,9 @@ SCENARIOS = {"Studio":("Juniper Design Co.","CA","AB","CAD","ASPE","Brand identi
              "Rental":("Northline Rentals","US","MN","USD","US GAAP","Monthly rental"),
              "Professional":("Spruce Surveying","CA","SK","CAD","ASPE","Site survey")}
 
+from . import alberta
+SCENARIOS.update({k:(v[0],"CA","AB","CAD","ASPE",v[2]) for k,v in alberta.FIRMS.items()})
+
 LESSONS = [
 ("Account classes","A client owes you 600 for completed work. Which class contains the receivable?",
  ["Revenue","Asset","Liability"],1,"A receivable is a right to collect cash. Debit the asset and credit earned revenue. The balance sheet and income statement both change."),
@@ -71,6 +74,8 @@ def practice(db,uid,p,c=None):
         db.execute("UPDATE books SET archived=1 WHERE id=?",(c.id,))
     else:
         scenario=choice(p.get("scenario","Studio"),SCENARIOS,"practice scenario")
+    if scenario in alberta.FIRMS:
+        return alberta.begin(db,uid,scenario,today)
     name,country,region,currency,framework,work = SCENARIOS[scenario]
     ctx=new_book(db,uid,dict(name=name,country=country,region=region,currency=currency,framework=framework,
                  structure="Corporation",fiscal="1",classification=scenario),True)
@@ -113,4 +118,3 @@ def practice(db,uid,p,c=None):
             record(ctx,dict(action="timeDecision",id=t,decision="Approved",note="Sample time"))
             record(ctx,dict(action="hours",id=ident,day=when(1),regular="8",tag="Main"))
     return {"book":ctx.id}
-

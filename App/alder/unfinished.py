@@ -3,8 +3,8 @@ import json
 import uuid
 from .core import choice, field, number, pack, require, now
 
-FIELDS = set("amount code contact ref day due bank memo currency rate quote tax evidence recover tag".split())
-ITEMS = set("item code qty price discount".split())
+FIELDS = set("amount code contact ref day due bank memo currency rate quote tax evidence recover tag kind cursor position dueMode".split())
+ITEMS = set("item code qty price discount debit credit".split())
 
 
 def available(c):
@@ -26,9 +26,11 @@ def clean(raw,allowed):
     return raw
 
 
-def finish(c,p):
+def finish(c,p,kind=None):
     ident=field(p,"workId",64)
     rev=number(p.get("workRevision"))
+    if kind:
+        require(any(item["workId"]==ident and item["kind"]==kind for item in visible(c)),"This draft changed or was already posted.",409)
     require(available(c) and c.db.execute(
         "DELETE FROM unfinished WHERE book=? AND actor=? AND id=? AND rev=?",
         (c.id,c.user,ident,rev)).rowcount==1,
@@ -37,9 +39,9 @@ def finish(c,p):
 
 
 def save(c,p):
-    kind=choice(p.get("kind"),["Invoice","Bill","Expense"],"document")
+    kind=choice(p.get("kind"),["Invoice","Bill","Expense","Journal"],"document")
     items=p.get("items")
-    require(type(items) is list and len(items)<=60,"Use at most 60 draft lines.")
+    require(type(items) is list and len(items)<=(100 if kind=="Journal" else 60),"Use at most 100 journal lines or 60 document lines.")
     body=pack(dict(kind=kind,fields=clean(p.get("fields"),FIELDS),items=[clean(x,ITEMS) for x in items]))
     require(len(body.encode())<=65536,"Shorten this draft to 64 KB.")
     if p.get("workId"):
@@ -54,4 +56,3 @@ def save(c,p):
             PRIMARY KEY(book,actor,id))""")
     c.db.execute("INSERT INTO unfinished VALUES(?,?,?,?,?,?)",(c.id,c.user,ident,rev,now(),body))
     return dict(workId=ident,workRevision=rev)
-

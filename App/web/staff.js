@@ -21,7 +21,7 @@ const choice=(k,l,items,x)=>select(k,l,items,x)
 const status=x=>badge(x,['Active','Approved','Paid'].includes(x)?'green':['On leave','Pending'].includes(x)?'gold':'')
 const voided=e=>S.data.cancelled.includes(e.id)
 function timeGrid(times){
- return table(['Work date','Employee','Project','#Regular','#OT','#Vacation','#Sick','Status',''],times.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(t=>[btn('record',fmt(t.day),'','link',t.id),link(who(t.staff)),h(t.tag),...work.map(k=>minor(t[k])),status(t.status),timeAction(t)]),'No time here yet. Record hours for a work date, then review them before payroll.')
+ return table(['Work date','Employee','Project','#Regular','#OT','#Vacation','#Sick','Status',''],times.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(t=>[btn('record',fmt(t.day),'','link',t.id),link(who(t.staff)),h(t.tag),...work.map(k=>minor(t[k])),status(t.status)+(t.correction?`<small><br>Corrected ${h(t.correctedOn)} · ${h(t.correctionReason)}</small>`:``),timeAction(t)]),'No time here yet. Record hours for a work date, then review them before payroll.')
 }
 function payGrid(list){
  return table(['Pay date','Employee','Period','#Gross','#Deductions','#Net',''],list.map(e=>{
@@ -194,7 +194,7 @@ export function staffAction(a,v){
   case 'timeDecision':{
    const t=S.data.timeRows.find(t=>t.id==v)
    form(a,'Review time',hidden('id',v)+full(note(name(who(t.staff))+' · '+fmt(t.day)+' · '+totalHours(t)+' hours'))+full(pairs([...work.map(k=>[k,minor(t[k])]),['Project',t.tag],['Notes',t.note]]))+select('decision','Decision',[['','Select decision'],'Approved','Rejected'])+input('note','Review note','','text','data-opt maxlength="220"'),'Save decision');break}
-  case 'leave':form(a,'Adjust leave',person()+when()+select('bank','Leave bank',[['vacation','Vacation'],['sick','Sick']])+amt('Signed hours','hours')+full(input('note','Reason')),'Adjust balance');break
+  case 'leave':form(a,'Adjust leave',person()+when()+select('bank','Leave bank',[['vacation','Vacation'],['sick','Sick']])+amt('Signed hours','hours')+full(input('note','Reason and evidence'))+full('<label class="check"><input type="checkbox" name="final" value="yes">Final settlement after the last day of work. Requires owner or reviewer approval.</label>'),'Adjust balance');break
   case 'staffNote':form(a,'Add a personnel note',person()+when()+full(input('topic','Subject'))+full('<label>Notes<textarea name="note" rows="5" maxlength="1200" required></textarea></label>'),'Add note');break
   case 'personnelFile':form(a,'Attach personnel file',person()+select('category','Category',['Employment','Benefits','Tax','Leave','Training','Review','Other'])+full('<label>PDF, JPEG or PNG · up to 4 MiB<input type="file" required id="evidence" accept=".pdf,.png,.jpg,.jpeg"></label>')+full(note('Use fictional files only. Anyone with employee access can see the file and its previous versions.')),'Attach file');break
   case 'staffGrant':{
@@ -204,4 +204,3 @@ export function staffAction(a,v){
  }
  return true
 }
-

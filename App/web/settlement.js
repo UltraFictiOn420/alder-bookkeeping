@@ -16,7 +16,7 @@ function book(){
 const activity=id=>book().activity.get(String(id))||[]
 export function eligible(id,through=S.end){
  const d=book().docs.get(String(id))
- return can()&&d&&d.kind!=='Expense'&&d.open>0&&!activity(id).some(x=>x.day>through||x.day>S.end)
+ return can()&&d&&d.day<=S.end&&d.day<=through&&d.kind!=='Expense'&&d.open>0&&!activity(id).some(x=>x.day>through||x.day>S.end)
 }
 export function laterButton(id,through=S.end){
  const events=activity(id).filter(x=>x.day>through||x.day>S.end)
@@ -36,7 +36,17 @@ export function laterActivity(id){
  '<footer>'+btn('document','View document','','outline',id)+btn('period','Change report dates','CalendarDays','primary')+'</footer>',true)
 }
 export function duplicateBill(el,p){
- $('#billConflict')?.remove()
+ if(p.distinct!=='yes'||!p.distinctReason?.trim())$('#billConflict')?.remove()
+ if(!['Bill','Expense'].includes(p.kind))return false
+ const other=evt(p.kind==='Bill'?'Expense':'Bill').find(x=>x.data.contact==p.contact&&x.ref.toLowerCase()===p.ref.trim().toLowerCase())
+ if(other&&!(p.distinct==='yes'&&p.distinctFrom==other.id&&p.distinctReason?.trim())){
+  const message=`<section id="billConflict" class="cutBanner warn" role="alert">${icon('Info')}<div>
+   <b>Check the same supplier reference</b><p>${h(other.data.name)} · ${other.kind} ${h(other.ref)} · ${date(other.day,true)} · ${cash(other.data.gross,other.data.currency)} · ${h(other.data.memo)}</p>
+   ${p.order?'':btn('openBill','Save draft and view existing document','','outline small',other.id)+btn('attachPurchase','Save draft and attach receipt','','outline small',other.journal)}
+   ${hidden('distinctFrom',other.id)}<label class="check"><input type="checkbox" name="distinct" value="yes">I checked both records. This is a separate purchase.</label>
+   ${input('distinctReason','Reason for keeping both','','text','data-opt maxlength="210"')}</div></section>`
+  el.insertAdjacentHTML('afterbegin',message);$('#dialog').scrollTop=0;return true
+ }
  if(p.kind!=='Bill')return false
  const bill=evt('Bill').find(x=>x.data.contact==p.contact&&x.ref.toLowerCase()===p.ref.trim().toLowerCase())
  if(!bill)return false
@@ -48,4 +58,3 @@ export function duplicateBill(el,p){
  $('#dialog').scrollTop=0
  return true
 }
-

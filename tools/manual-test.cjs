@@ -1,0 +1,22 @@
+const {chromium}=require('playwright'), a=require('node:assert/strict')
+const {pathToFileURL}=require('node:url'),path=require('node:path')
+;(async()=>{
+ const b=await chromium.launch({headless:true,channel:'chrome'})
+ try{
+ const p=await b.newPage({viewport:{width:1280,height:870}});let errors=[];p.on('pageerror',x=>errors.push(x.message))
+ await p.goto(pathToFileURL(path.resolve(__dirname,'../docs/Alder-Bookkeeping-Guide-0.3.3.html')).href)
+ const count=await p.locator('article').count()
+ console.log(count,'articles')
+ a.ok(count>330)
+ a.equal(await p.locator('article#cra,article#taxSetup,article#cheques').count(),3)
+ a.equal(await p.evaluate(()=>new Set([...document.querySelectorAll('article')].map(x=>x.id)).size),count)
+ a.equal(await p.evaluate(()=>[...document.links].filter(x=>!document.getElementById(decodeURIComponent(x.hash.slice(1)))).length),0)
+ if(process.env.QA_SHOT)await p.screenshot({path:process.env.QA_SHOT})
+ await p.locator('#q').fill('locked hours');a.ok(await p.locator('article#recoverTime:visible').count())
+ await p.locator('#q').fill('vacation hours');a.ok(await p.locator('article:visible').count()>=2)
+ await p.locator('#q').fill('TD1');a.ok(await p.locator('article:visible').count()>0)
+ await p.locator('#q').fill('');a.equal(await p.locator('article:visible').count(),count)
+ await p.setViewportSize({width:390,height:844});a.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ a.deepEqual(errors,[]);console.log('PASS manual entries, all links, multiword search, reset, mobile')
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
