@@ -42,7 +42,10 @@ jobs:
           node-version: '22'
       - name: Install browser driver for isolated launcher test
         run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - name: Exercise correction forms and remaining shifts through Chrome
+        run: python -u -B qa/corrections.py
       - name: Prior readers, forward conversion, user interface and exit
+        if: success() || failure()
         run: python -u -B qa/upgrade.py previous
       - name: Check resets and reopen all examples
         if: always()
