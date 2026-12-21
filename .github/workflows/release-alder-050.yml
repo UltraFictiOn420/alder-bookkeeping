@@ -22,7 +22,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install the PDF reader already used in the Windows checks
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: pypdf==5.9.0
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: pypdf==5.9.0
       - name: Review historical author metadata and the earlier PDF without logging values
         env:
           GH_TOKEN: ${{ github.token }}
