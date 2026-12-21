@@ -1,0 +1,66 @@
+name: Recheck the frozen 0.5.0 download
+on:
+  push:
+    branches: ['migration/0.5.0']
+    paths:
+      - '.github/workflows/alder-verify-download.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 14
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: d4e3cdd514af2b7631228cded6ffa5cb5ff857b1
+          path: previous/033
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 63bad5629d803ed0407a939ddd26c6aa7c9a7c1a
+          path: previous/040
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 225e562b594a01eaad27dbebcadd798a61964a7d
+          path: previous/041
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install browser driver for isolated launcher test
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - name: Retrieve exact Windows evaluation ZIP
+        uses: actions/download-artifact@v8
+        with:
+          name: Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip
+          github-token: ${{ github.token }}
+          run-id: '50714959851'
+          path: download
+          skip-decompress: true
+      - name: Verify the archive before opening
+        run: |
+          $zip = (Get-Item -LiteralPath "download/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip").FullName
+          $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+          if ($digest -ne '0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545') { throw "Unexpected archive digest" }
+          Write-Host "Verified ZIP SHA-256 $digest"
+          Write-Host "Download bytes" (Get-Item -LiteralPath $zip).Length
+          python -B tools/manual.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/portable.py --check-build $zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B App/tests/portable_test.py $zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -u -B qa/upgrade.py previous $zip
