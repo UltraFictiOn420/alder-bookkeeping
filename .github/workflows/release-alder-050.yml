@@ -51,7 +51,7 @@ jobs:
 
           emails=set(git('log','--all','--format=%ae%n%ce').splitlines())
           print('REVIEW address types',dict(collections.Counter(classify(e) for e in emails)))
-          for c in ['main','v0.3.3','migration/0.5.0','practice/0.4.1']:
+          for c in ['refs/remotes/origin/main','refs/tags/v0.3.3','refs/remotes/origin/migration/0.5.0','refs/remotes/origin/practice/0.4.1']:
               print('REVIEW',c,[classify(e) for e in git('show','-s','--format=%ae%n%ce',c).splitlines()])
           with tempfile.TemporaryDirectory() as tmp:
               subprocess.run(['gh','release','download','v0.3.3','--repo',os.environ['GITHUB_REPOSITORY'],'--dir',tmp,'--pattern','*.pdf'],check=True)
