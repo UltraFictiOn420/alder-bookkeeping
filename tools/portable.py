@@ -72,8 +72,8 @@ def inspect_zip(path, original):
     if original and digest(path.read_bytes()) != original_digest():
         raise ValueError("Archive SHA-256 differs from the original release.")
     with zipfile.ZipFile(path) as z:
-        if not original:
-            runtime_names({name.removeprefix(PREFIX) for name in z.namelist()})
+        # A frozen ZIP has already passed the exact archive hash check above.
+        runtime_names({name.removeprefix(PREFIX) for name in z.namelist()})
         if sorted(z.namelist()) != sorted(PREFIX + name for name in FILES):
             raise ValueError("Unexpected, duplicate or missing files.")
         for name, expected in FILES.items():

@@ -1,2 +1,3 @@
+0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545  Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip
 bfcc8efeedcbcd536e41e842f0f1ce27d99211283332c12f3caefb6107a9fdd6  Alder-Bookkeeping-0.4.1-Portable-Windows-x64.zip
 0916f9deec1be4b913b4f76a94be9fca77433ceede993c69edc6137f2c69f0ac  Alder-Bookkeeping-Guide-0.4.1.html
