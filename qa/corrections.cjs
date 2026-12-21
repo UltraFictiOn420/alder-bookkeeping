@@ -26,7 +26,7 @@ const cfg=JSON.parse(require('fs').readFileSync(0,'utf8'))
   await f('reason').fill('Correct invoice');await submit();await close()
   console.log('PASS move receipt')
   for(const [page,id] of [['Sales',cfg.b],['Purchases',cfg.bill]]){
-   await go(page);await click('document',id);await click('credit')
+   await go(page);await click('document',id);await click('credit','','dialog ')
    await f('ref').fill('CR'+id);await f('amount').fill('25');await f('memo').fill('Price correction')
    await confirm()
   }
@@ -49,7 +49,7 @@ const cfg=JSON.parse(require('fs').readFileSync(0,'utf8'))
   await banner.filter({hasText:'Team paid through'}).waitFor()
   assert.deepEqual(errors,[])
  }catch(e){
-  console.error(errors,await p.locator('main h1,dialog h2,dialog .error:visible,.trainIntro').allTextContents())
+  console.error(errors,await p.locator('main h1,dialog h2,dialog .error:visible,.trainIntro').allTextContents(),await p.locator('dialog button:visible').allTextContents())
   throw e
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
