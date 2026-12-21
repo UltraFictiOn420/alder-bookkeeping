@@ -44,7 +44,8 @@ def check(older,current):
             api,_=http(url)
             api("login",**who)
             active=api("state",book=book,**dates)
-            for k in ("origin","balances","lines","unfinished","documents","matches","events"):
+            assert active["balances"]=={**before["balances"],"1160":0}
+            for k in ("origin","lines","unfinished","documents","matches","events"):
                 assert before[k]==active[k],k
             assert not active["duplicateBills"]
         finally:terminate_server(proc)

@@ -92,15 +92,19 @@ jobs:
       - name: Check a 100,000 journal company
         run: python -B -u App/tests/regression/capacity.py
       - name: Reopen sample companies and review attachments
+        if: success() || failure()
         run: python -B -u tools/check-practice.py
       - name: Test browser workflows and monthly controls
+        if: success() || failure()
         working-directory: App
         run: |
+          $failures = @()
           node tests/browser.cjs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE) { $failures += 'browser' }
           python -B tests/regression/check.py . --browser
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE) { $failures += 'check' }
           foreach ($name in @('controls','extended','journey','phase_a','five_years')) {
             python -B -u "tests/regression/$name.py"
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if ($LASTEXITCODE) { $failures += $name }
           }
+          if ($failures.Count) { throw ($failures -join ', ') }

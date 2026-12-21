@@ -51,7 +51,8 @@ def test(earlier,base,current):
             api,_=http(url)
             api("login",**who)
             now=api("state",book=book,**dates)
-            for k in ("lines","balances","timeRows","unfinished","staff","documents"):
+            assert now["balances"]=={**prior["balances"],"1160":0}
+            for k in ("lines","timeRows","unfinished","staff","documents"):
                 assert now[k]==prior[k],k
             assert now["charges"][0]["locked"]
             api("scheduleCharges",book=book,id=machine,index=2,day="2025-04-30",through="2025-04-30",
