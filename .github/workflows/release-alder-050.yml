@@ -1,4 +1,4 @@
-name: Check Alder 0.5.0 before publication
+name: Test the bundled Alder 0.5.0 runtime and inventory the handbook
 on:
   push:
     branches: ['release/0.5.0']
@@ -15,15 +15,10 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - name: List existing releases and tags
+      - name: Check the previous packaging convention
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[] | ["Release",.tag_name,.id,.draft,.prerelease,.immutable,.published_at,(.assets|length)] | @tsv'
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gh api "repos/$env:GITHUB_REPOSITORY/tags" --paginate --jq '.[] | ["Tag",.name,.commit.sha] | @tsv'
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Write-Host "Finished inventory"
+        run: gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v0.3.3" --jq '.assets[] | .name'
       - uses: actions/checkout@v6
         with:
           ref: 825cfa53a88f8ad6c8a9b4f5120d515266837fd3
@@ -50,5 +45,12 @@ jobs:
           python -B tools/manual.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B tools/portable.py --verify $file.FullName
-      - name: Re-test an isolated copy and backup on Windows
-        run: python -B App/tests/portable_test.py "download/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip"
+      - name: Check the handbook and run all application tests in a disposable extracted copy
+        run: |
+          $file = Get-Item -LiteralPath 'download/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip'
+          python -m zipfile -e $file.FullName unpacked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $guide = Get-Item -LiteralPath 'unpacked/Alder Portable/Alder-Bookkeeping-Guide-0.5.0.html'
+          Write-Host "Guide SHA256" (Get-FileHash -LiteralPath $guide.FullName).Hash "bytes" $guide.Length
+          Set-Location -LiteralPath 'unpacked/Alder Portable/App'
+          & '.\Runtime\python.exe' -I -B -S -X utf8 -m unittest discover -q
