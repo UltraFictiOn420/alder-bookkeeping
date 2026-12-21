@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.4.0. This folder contains the application source. The ledger uses format 3. Opening a format 1 or 2 copy first creates a verified, separate checkpoint beside it. The conversion preserves old matches and existing file identities and adds receipt checks. A failed migration rolls back the schema changes. Earlier releases refuse the new format. There is no new claim of professional, tax, payroll or security readiness.
+Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.4.1. This folder contains the application source. The ledger uses format 3. Opening a format 1 or 2 copy first creates a verified, separate checkpoint beside it. The conversion preserves old matches and existing file identities and adds receipt checks. A failed migration rolls back the schema changes. Versions through 0.3.3 refuse it. Version 0.4.0 already uses format 3. There is no new claim of professional, tax, payroll or security readiness.
 
 ## Runtime
 
@@ -15,6 +15,12 @@ The local files remain readable outside the app by people with access to the dri
 See PAYROLL.md for supported pay dates, formulas, sources and limitations. The program works offline. The optional CRA check uses Launcher/RateReader.exe, built from RateReader.cs using Rebuild.cmd, to retrieve public T4127 guides over Windows HTTPS. Online checking defaults to off. No cloud account, subscription, online activation, API key or proprietary tax provider is required.
 
 Use a current browser with CSS Letter printing support. Test alignment on plain paper, at actual size without headers and footers. The cheque panel fills fields on existing stock. It does not produce a magnetic bank line or a signature. A print request cannot verify physical output. Browser or printer history can contain sensitive data.
+
+## Hands-on practice
+
+Every new scenario contains linked fictional payroll, trading, inventory, financing, banking and evidence records. The prepared practice period starts on the first of the creation month, with a simulated payday on the 15th even if the real calendar is earlier. Review the next waiting shift before preparing a second run. Later periods can go beyond the current date. Use Custom run for employees you add manually.
+
+Alder uses the bundled calculation for eligible Canadian examples, and a fixed fictional register for other examples. The 5% sales example is invented for arithmetic practice. A single-company cash exercise intentionally includes an erroneous duplicate journal, one missing receipt and a missing bank charge in the previous month. Complete all five checks in Practice. Never copy a practice book into a client ledger.
 
 ## Source and verification
 
@@ -55,6 +61,8 @@ python -B tests\regression\extended.py
 python -B tests\regression\controls.py
 python -B tests\regression\journey.py
 python -B tests\regression\phase_a.py
+python -B tests\regression\practice.py
+python -B tests\upgrade_041.py ZIP_040 ZIP_041
 python -B tests\regression\five_years.py
 python -B tests\upgrade_040.py ZIP_033 ZIP_040
 python -B tests\upgrade_current.py ZIP_031 ZIP_032 ZIP_040
@@ -63,4 +71,4 @@ python -B tests\upgrade.py PATH_TO_OLD_ZIP PATH_TO_NEW_ZIP
 
 These dependencies are solely for development testing. The portable application uses its own runtime. The full application licence is in COPYING. The source for that text is the SPDX license-list-data file text/AGPL-3.0-or-later.txt. Third-party components keep their own terms.
 
-The 0.4.0 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.
+The 0.4.1 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.

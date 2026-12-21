@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "Alder-Bookkeeping-0.4.0-Portable-Windows-x64.zip"
+NAME = "Alder-Bookkeeping-0.4.1-Portable-Windows-x64.zip"
 PREFIX = "Alder Portable/"
 FILES = json.loads((ROOT / "packaging/release-files.json").read_text(encoding="utf-8"))
 def original_digest():
@@ -24,7 +24,7 @@ LAYOUT = {
     "Books/About your books.txt": "packaging/About-your-books.txt",
     "Backups/Recovery.txt": "packaging/Recovery.txt",
     "Start Here.txt": "packaging/Start-Here.txt",
-    "Alder-Bookkeeping-Guide-0.4.0.html": "docs/Alder-Bookkeeping-Guide-0.4.0.html",
+    "Alder-Bookkeeping-Guide-0.4.1.html": "docs/Alder-Bookkeeping-Guide-0.4.1.html",
     "App/Runtime/LICENSE.txt": "packaging/notices/LICENSE.txt",
     "App/Runtime/OpenSSL-Apache-2.0.txt": "packaging/notices/OpenSSL-Apache-2.0.txt",
     "App/Runtime/zlib.txt": "packaging/notices/zlib.txt",
@@ -51,7 +51,7 @@ def check_sources():
         path = source(name)
         if path is not None:
             if digest(path.read_bytes()) != expected:
-                raise ValueError(f"Source differs from 0.4.0: {path}")
+                raise ValueError(f"Source differs from 0.4.1: {path}")
             count += 1
     print(f"Verified {count} source files, templates, guide and notices.")
 

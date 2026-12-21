@@ -70,8 +70,9 @@ def smoke(root,target):
         with closing(sqlite3.connect(root/'Backups'/notice.split()[1])) as check:
             assert check.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
             assert check.execute('SELECT count(*) FROM sessions').fetchone()[0]==0
-            assert check.execute('SELECT count(*) FROM files').fetchone()[0]==1
-            assert check.execute('SELECT id FROM unfinished').fetchone()[0]==draft['workId']
+            assert check.execute('SELECT count(*) FROM files f JOIN events e ON e.id=f.event WHERE e.book=?',(book,)).fetchone()[0]==1
+            assert check.execute('SELECT count(*) FROM files f JOIN events e ON e.id=f.event WHERE e.book=?',(practice,)).fetchone()[0]>=20
+            assert check.execute('SELECT id FROM unfinished WHERE book=?',(book,)).fetchone()[0]==draft['workId']
         second=subprocess.run([str(python_exe(root)),'-I','-B','-S',str(root/'App'/'portable.py')],
              input=b'STOP\n',capture_output=True,timeout=10,env=child_env(),creationflags=subprocess.CREATE_NO_WINDOW)
         assert second.returncode!=0 and b'already running' in second.stdout,(second.stdout,second.stderr)
@@ -91,7 +92,9 @@ def smoke(root,target):
         status=api('state',book=book,start='2025-01-01',end='2025-12-31')
         assert status['stats']['cash']==81327
         assert status['unfinished'][0]['fields']['ref']=='SAVE-ME'
-        assert not api('state',book=practice,start='2025-01-01',end='2025-12-31')['unfinished']
+        training=api('state',book=practice,start='2025-01-01',end='2025-12-31')
+        assert {x['fields']['ref'] for x in training['unfinished']}=={'JD-DRAFT1','JD-DRAFT2'}
+        assert len(training['payday']['staff'])==5
         api('discardWork',book=book,**draft)
         print('PASS draft backup, portability and company separation')
         assert api('download',id=upload,book=book)['bytes']==blob

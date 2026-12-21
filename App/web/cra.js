@@ -22,7 +22,7 @@ const banner=()=>{
 }
 export function taxPanel(){
  if(!S.data.rates||!can())return ''
- return `<section class="taxbar"><div class="who"><span class="initials">${icon('Calculator',20)}</span><div><b>Canadian payroll</b><small id="rateBanner">${h(banner())}</small></div></div><div class="row">${btn('cra','CRA Tax Update','RotateCcw','outline')}${S.data.staffAccess?btn('go','Run payroll','HandCoins','link','Payroll'):''}</div></section>`
+ return `<section class="taxbar"><div class="who"><span class="initials">${icon('Calculator',20)}</span><div><b>Canadian payroll</b><small id="rateBanner">${h(banner())}</small></div></div><div class="row">${btn('cra','CRA Tax Update','RotateCcw','outline')}${S.data.staffAccess?btn('go',S.data.book.practice?'Payroll history':'Run payroll','HandCoins','link','Payroll'):''}</div></section>`
 }
 function reviewPart(){
  const j=status()

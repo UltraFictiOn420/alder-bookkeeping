@@ -103,6 +103,11 @@ function build(){
   }
  }
  for(const a of D.audit)put('History',a.action+' · '+a.detail,a.name+' · '+a.stamp,'auditView',a.id,'audit trail '+a.id,-6)
+ if(D.payday){
+  for(const [key,title,desc] of samples)put('Practice',title+' · example',desc,'practiceExample',key,'training exercise practice prefilled example',1)
+  put('Practice','Run practice payroll','Prepared timesheets and pay register','payRun','','practice payday earnings deductions wages ready',9)
+  put('Practice','Practise a task','Sample customers, suppliers, sales and employees','go','Practice','training examples sample company',9)
+ }
  for(const l of D.lessons)put('Lessons',l.title,l.question,'lesson',l.id,'Practice '+l.choices.join(' '))
  return items
 }
@@ -166,3 +171,4 @@ export function reportRow(v){
  modal(name,`<p>${date(S.start,true)} – ${date(S.end,true)}</p>${table(['Column','Value'],fields)}<footer>${btn('report','Open report','FileText','primary',name)}</footer>`)
 }
 
+import {samples} from './training.js'

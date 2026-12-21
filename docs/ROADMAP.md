@@ -1,6 +1,6 @@
 # Improvement plan for Alder 0.3.3
 
-Historical snapshot. See the [current 1.0 checklist](RELEASE-CHECKLIST.md) for the 0.4.0 evidence and next phase.
+Historical snapshot. See the [current 1.0 checklist](RELEASE-CHECKLIST.md) for the 0.4.0 accounting tests, [0.4.1 practice coverage](PRACTICE.md) and next phase.
 
 20 December 2026 · 48 findings · **16 delivered**, **14 partial**, **18 planned**
 

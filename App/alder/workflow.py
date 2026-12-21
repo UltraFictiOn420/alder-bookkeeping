@@ -91,8 +91,9 @@ def snapshot(c,p):
         audit=[item for item in audit if item["action"] not in PRIVATE]
     checks=cheques.visible(c,events,report,p["start"],p["end"])
     from .alberta import progress
+    from .practice_pay import current
     from .safety import conflicts,charges
-    return {**report,**staff_data,"origin":c.db.execute("SELECT identity FROM origin").fetchone()[0] if c.info["role"]=="Owner" else "", "exercise":progress(c,events),"instruments":cheques.instruments(c),"duplicateBills":list(conflicts(events)),"charges":list(charges(c,events,date.today().isoformat())),"bankOpen":banking.open_rows(c,events),"unfinished":unfinished.visible(c),"cheques":checks,"rates":rates.info(events) if country=="CA" else None,"plans":list(plan_state(events).values()),"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
+    return {**report,**staff_data,"origin":c.db.execute("SELECT identity FROM origin").fetchone()[0] if c.info["role"]=="Owner" else "", "exercise":progress(c,events),"payday":current(c,events) if staff_data["staffAccess"] else None,"instruments":cheques.instruments(c),"duplicateBills":list(conflicts(events)),"charges":list(charges(c,events,date.today().isoformat())),"bankOpen":banking.open_rows(c,events),"unfinished":unfinished.visible(c),"cheques":checks,"rates":rates.info(events) if country=="CA" else None,"plans":list(plan_state(events).values()),"caReference":ca_reference,"book":c.info,"accounts":list(c.accounts.values()),"lines":ledger(c),"events":events,
             "members":people,"audit":audit,"balances":trial(c),"matches":rows(c.db,"SELECT * FROM matches WHERE book=?",c.id),
             "lessons":lessons(c,events) if c.info["practice"] else [],
             "employee":DEDUCTIONS[country],"employer":EMPLOYER[country],"treatments":NO_TAX[country],"taxTypes":TAX_TYPES[country]}

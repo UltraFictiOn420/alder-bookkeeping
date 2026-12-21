@@ -1,4 +1,4 @@
-"""Local, entirely fictional Alberta books. Five completed statement cycles and one repair exercise."""
+"""Six closed statements in progress for fictional regional businesses. Five reconciled, one to repair."""
 from datetime import date,timedelta
 from .core import new_book,decimal_text,rows
 from .service import ledger,trial
@@ -76,13 +76,30 @@ def catalog():
     return {k:dict(name=x[0],city=x[1],work=x[2],brief=x[7],lead=x[8][0][0],team=len(x[8])) for k,x in FIRMS.items()}
 
 
+def scenario_info(scenario):
+    from .scenarios import details
+    from .practice import SCENARIOS
+    return details(scenario,FIRMS,SCENARIOS)
+
+
+def training_catalog():
+    from .practice import SCENARIOS
+    return {k:dict(name=d["name"],city=d["city"],work=d["work"],brief=d["brief"],lead=d["team"][0][0],
+                   team=len(d["team"]),region=d["region"],currency=d["currency"],country=d["country"])
+            for k in SCENARIOS for d in [scenario_info(k)]}
+
+
 def begin(db,uid,scenario,today):
-    name,city,work,equipment,stock,volumes,parties,brief,team=FIRMS[scenario]
+    from . import practice_pay as payroll, practice_ops as ops
+    d=scenario_info(scenario)
+    name,city,work,equipment,stock,volumes,parties,brief,team=[d[k] for k in
+        ("name","city","work","equipment","stock","volumes","parties","brief","team")]
     services=work.split("|")
-    c=new_book(db,uid,dict(name=name,country="CA",region="AB",currency="CAD",framework="ASPE",structure="Corporation",
-        fiscal="1",classification=scenario,locality=city,timezone="America/Edmonton",payroll="Fictional training register"),True)
-    seq=list(FIRMS).index(scenario)
-    prefix=["CF","OE","CB","JB","BS","PR"][seq]
+    seq,prefix=d["seq"],d["prefix"]
+    c=new_book(db,uid,dict(name=name,country=d["country"],region=d["region"],currency=d["currency"],framework=d["framework"],
+        structure="Corporation",fiscal="1",classification=scenario,locality=city,timezone=d["zone"],
+        tax_area=city+" / "+d["region"],registrations=prefix+"-TRAINING • fictional accounts",
+        payroll="Twice monthly • fictional training register"),True)
     last=today.replace(day=1)-timedelta(days=1)
     months=[]
     x=last
@@ -92,9 +109,7 @@ def begin(db,uid,scenario,today):
     first=months[0][0]
     bank="1000"
     c.post(first.isoformat(),"Opening funds for "+city+" operations","Opening",[(bank,6400000+seq*250000),("3000",-6400000-seq*250000)])
-    contacts=[trade(c,dict(action="contact",kind="Customer" if i<3 else "Supplier",name=n,
-            address=city+", Alberta",terms="Net 15" if i<3 else "Net 30",
-            email="accounts"+str(i)+"@"+prefix.lower()+".example",phone="403-555-01%02d"%(seq*10+i)))["event"] for i,n in enumerate(parties)]
+    contacts=ops.contacts(c,d)
     people=[]
     for i,(person,role,rate,story) in enumerate(team):
         f,l=person.split()
@@ -109,43 +124,43 @@ def begin(db,uid,scenario,today):
             email=f.lower()+"@"+prefix.lower()+".example",notes=story,manager=team[0][0] if i else "Owner",
             department="Office" if salary else "Operations",location=city,costCentre=prefix+("-ADM" if salary else "-OPS"),
             provider="Practice pay register",classification="Training file",reviewDate=(hire+timedelta(days=365*(1+(last-hire).days//365))).isoformat())
+        p.update(payroll.profile(d,i,hire))
         eid=create_or_update(c,p)
         people.append([eid,eid,p])
         c.event("Employee memo",max(hire,first).isoformat(),dict(topic="Team introduction",note=story),parent=eid)
-    price=[1130,930,1280,1040,1260,1100][seq]
-    amount=[12000,15600,27600,28800,13200,14400][seq]
+    price=d["price"]
+    amount=d["cost"]
+    ops.employee_files(c,d,people)
     equip=operate(c,dict(action="asset",name=equipment,ref=prefix+"-A01",bank=bank,amount=str(amount),months="48",day=first.isoformat()))["event"]
     base=dict(tax="Outside scope",evidence="Training register. Tax excluded for the month-end exercise.")
     def collect(doc,d,value,ref):
         return settle(c,dict(action="settle",id=doc,day=d.isoformat(),amount=str(value),bank=bank,ref=ref))
     def charge(kind,d,idx,ref,memo,value,code,tag="",units=1):
-        return issue(c,dict(base,kind=kind,ref=ref,contact=contacts[idx],amount=str(value),day=d.isoformat(),
+        treatment=(dict(tax=accounts["rule"],evidence="Fictional taxable work order") if kind=="Invoice" and idx<2 else base)
+        return issue(c,dict(treatment,kind=kind,ref=ref,contact=contacts[idx],amount=str(value),day=d.isoformat(),
               items=[dict(item=memo,code=code,qty=str(units),price=str(value//units))],
               due=(d+timedelta(days=15 if idx<3 else 30)).isoformat(),code=code,memo=memo,bank=bank,tag=tag))
-    def shift(eid,d,h,project,ot=0,vac=0,approve=True):
-        # Seed historical records without repeatedly scanning the entire fixture for each workday.
-        t=c.event("Time record",d.isoformat(),dict(regular=h*100,overtime=ot*100,vacation=vac*100,sick=0,tag=project,note="Shift log"),parent=eid)
-        if approve:
-            c.event("Time decision",d.isoformat(),dict(decision="Approved",note="Checked against the shift log"),str(t),parent=t)
-        return t
+    accounts=ops.opening(c,d,first)
     previous=None
     for m,(start,end) in enumerate(months):
         key=prefix+"-"+start.strftime("%y%m")
         at=lambda n:start.replace(day=n)
         volume=volumes[start.month-1]
+        ops.month(c,d,contacts,accounts,start,m,key)
         jobs=[(volume+i+seq%2)*price for i in range(3)]
         for i,amount in enumerate(jobs):
-            d=at([2,7,12][i])
-            inv=charge("Invoice",d,i,key+"-S"+str(i+1),services[i]+" / "+d.strftime("%B"),amount,"4100" if seq not in (1,5) else "4000",key,volume+i+seq%2)
+            sale_date=at([2,7,12][i])
+            inv=charge("Invoice",sale_date,i,key+"-S"+str(i+1),services[i]+" / "+sale_date.strftime("%B"),amount,"4100" if seq not in (1,5,7,10,11) else "4000",key,volume+i+seq%2)
             if i==2 and m==5:
                 late=inv
                 unpaid=amount
                 continue
-            partial=amount//2 if i==1 else amount
-            collect(inv,d+timedelta(days=4),partial,key+"-D"+str(i))
-            if amount>partial:
-                collect(inv,d+timedelta(days=14),amount-partial,key+"-B"+str(i))
-        charge("Expense",at(1),4,key+"-RENT","Monthly lease / "+city,[3400,3800,3200,2800,4350,6200][seq],"5200")
+            gross=c.get(inv,"Invoice")["data"]["gross"]
+            partial=gross//2 if i==1 else gross
+            collect(inv,sale_date+timedelta(days=4),decimal_text(partial),key+"-D"+str(i))
+            if gross>partial:
+                collect(inv,sale_date+timedelta(days=14),decimal_text(gross-partial),key+"-B"+str(i))
+        charge("Expense",at(1),4,key+"-RENT","Monthly lease / "+city,d["rent"],"5200")
         supplies=1350+volume*88+seq*37
         bill=charge("Bill",at(9),3,key+"-PARTS",equipment+" maintenance and supplies",supplies,"5300",key)
         if previous: collect(previous[0],at(3),previous[1],key+"-EFT")
@@ -154,27 +169,29 @@ def begin(db,uid,scenario,today):
                        units=str(volume+4),amount=str((volume+4)*(27+seq*6))))
         operate(c,dict(action="consume",name=stock,ref=key+"-USED",day=at(21).isoformat(),sku=prefix+"-KIT",units=str(volume+3),tag=key))
         operate(c,dict(action="depreciate",name=equipment,ref=key+"-DEP",day=end.isoformat(),id=equip))
+        if m==2:
+            from .staff import record
+            record(c,dict(action="leave",id=people[0][0],day=at(8).isoformat(),bank="vacation",hours="4",note="Half-day service award approved by owner"))
         if m==3:
             emp,rev,p=people[2]
             full=dict(p,id=emp,version=rev,effectiveFrom=start.isoformat(),change="Trade skills review",rate=str(team[2][2]+2),otRate=str((team[2][2]+2)*1.5))
             people[2][1]=create_or_update(c,full)
+        payroll.setup_elections(c,people,start.isoformat())
         for half,(a,b) in enumerate(((start,at(15)),(at(16),end))):
-            batch=[]
-            for i,(emp,rev,p) in enumerate(people):
-                if p["hire"]>a.isoformat(): continue
-                if i>=2:
-                    d=a
-                    while d<=b:
-                        if (i==3 and d.weekday()==5) or (i!=3 and d.weekday()<5):
-                            vac=i==2 and m==2 and d==next(at(q) for q in range(9,13) if at(q).weekday()<5)
-                            shift(emp,d,0 if vac else 6 if i==3 else 8,key,1 if i==2 and d.weekday()==4 and not vac else 0,8 if vac else 0)
-                        d+=timedelta(days=1)
-                # Fictional amounts from a teaching register, never a tax rate or statutory example.
-                withheld=[916,675,478,18,315][i]
-                batch.append(dict(id=emp,version=rev,employee={"Federal":str(withheld),"Benefits":"8"},
-                    employer={"Other":str([180,144,118,9,80][i])},note="Manual training register",tag=p["costCentre"]))
+            payroll.roster(c,people,a,b,key,m)
+            elections=c.events("Payroll tax setup")
+            batch=[payroll.pay_row(c,i,emp,rev,p,b.isoformat(),elections)
+                   for i,(emp,rev,p) in enumerate(people) if p["hire"]<=a.isoformat()]
             result=post_run(c,dict(staff=batch,verified="yes",ref=key+"-P"+str(half+1),bank=bank,
                 start=a.isoformat(),end=b.isoformat(),day=b.isoformat()))
+        if m in (1,4):
+            from .closing import tax_settlement
+            balances=trial(c)
+            recovery=balances["1300"]
+            due=-balances["2100"]-recovery
+            if due>0:
+                tax_settlement(c,dict(day=end.isoformat(),bank=bank,ref=key+"-TAX",amount=decimal_text(due),
+                    recovery=decimal_text(recovery),memo="Fictional training tax paid through "+end.isoformat()))
         due=-trial(c)["2200"]
         if m<5:
             operate(c,dict(action="remit",name="Training payroll clearing",day=end.isoformat(),amount=decimal_text(due),ref=key+"-REM",bank=bank))
@@ -197,16 +214,17 @@ def begin(db,uid,scenario,today):
            end.isoformat()+","+parties[2]+" transfer,"+str(unpaid)+",LATE-"+prefix+"\n"+
            end.isoformat()+",Monthly bank service fee,-"+str(fee)+",FEE-"+prefix))
     target=trial(c)[bank]+(amount+unpaid-fee)*100
-    if today.day>=2:
-        d=today-timedelta(days=1)
-        shift(people[2][0],d,8,"Service",1,approve=False)
-        shift(people[4][0],d,7,"Training")
+    active=end+timedelta(days=1)
+    ops.current(c,d,contacts,accounts,active,source)
+    payroll.stage(c,people,active,1)
+    waiting=next(active.replace(day=x) for x in range(16,19) if active.replace(day=x).weekday()<5)
+    payroll.shift(c,people[2][0],waiting,8,prefix+"-Training",1,approve=False)
     for title in ("Check "+parties[2]+" transfer","Compare "+key+"-SHOP with the bank feed","Investigate service charge"):
         c.event("Task",end.isoformat(),dict(name=title,owner="Practice team"))
     c.event("Month exercise",end.isoformat(),dict(brief=brief,city=city,sector=scenario,source=source_j,
         duplicate=duplicate,duplicateAmount=amount*100,invoice=late,invoiceRef=c.get(late,"Invoice")["ref"],
         payer=parties[2],receipt=unpaid*100,fee=fee*100,start=start.isoformat(),end=end.isoformat(),through=first.isoformat(),
-        target=target,bill=bill,ap=supplies*100,tag=key,lead=team[0][0],shifts=len(c.events("Time record"))))
+        region=d["region"],current=active.isoformat(),target=target,bill=bill,ap=supplies*100,tag=key,lead=team[0][0],shifts=len(c.events("Time record"))))
     return {"book":c.id}
 
 
@@ -236,7 +254,15 @@ def challenge(events,d):
     sector=d["sector"]
     reference=d["tag"]
     lines=[x for x in events if d["through"]<=x["day"]<=d["end"]]
-    if sector=="Heating & plumbing":
+    if sector not in FIRMS:
+        emp=next(e for e in events if e["kind"]=="Employee" and e["ref"]==reference.split("-")[0]+"-103")
+        title="A change in pay"
+        question="How much did "+emp["data"]["first"]+" earn before deductions on the first pay statement after the hourly raise?"
+        hint="Check Pay & tax for the effective date. Find the first pay stub that covers the new rate and enter gross pay."
+        report="Employee earnings"
+        change=next(e["data"]["effectiveFrom"] for e in events if e["kind"]=="Employment change" and e["parent"]==emp["id"])
+        result=next(e["data"]["gross"] for e in lines if e["kind"]=="Pay detail" and e["parent"]==emp["id"] and e["day"]>=change)
+    elif sector=="Heating & plumbing":
         title="Dylan’s raise"
         question="How much did Dylan Parry’s regular hourly rate increase after the trade skills review?"
         hint="Open Dylan’s profile and compare the two hourly rates under Pay & tax. Enter the difference per hour."
@@ -254,7 +280,8 @@ def challenge(events,d):
         question="What amount remains on the books for the service trailer after the six recorded monthly charges?"
         hint="Read the Fixed asset register. Compare the cost and accumulated depreciation against the book value."
         report="Fixed asset register"
-        result=sum(e["data"]["cost"] for e in lines if e["kind"]=="Asset")-sum(e["data"]["charge"] for e in lines if e["kind"]=="Depreciation")
+        asset=next(x for x in lines if x["kind"]=="Asset" and x["ref"]=="CB-A01")
+        result=asset["data"]["cost"]-sum(e["data"]["charge"] for e in lines if e["kind"]=="Depreciation" and e["parent"]==asset["id"])
     elif sector=="Landscape & snow":
         title="The busiest month"
         question="How much revenue did the strongest of the six months earn?"

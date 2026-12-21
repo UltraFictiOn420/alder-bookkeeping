@@ -1,6 +1,7 @@
 import {saveIdentity,compareIdentity} from './copies.js'
 import {pickLines} from './matching.js'
 import {chooseCompany,step} from './study.js'
+import {nextPeriod,changeExample,exampleEntry} from './training.js'
 import {fixShift,chargeSheet} from './guard.js'
 import {protect,resumeWork,storeWork,askRemoval,workKey,reviewCell,decisions} from './work.js'
 import {closeForm,inspectClose,reviewBank,recoverTime,advanceForm} from './guard.js'
@@ -64,8 +65,22 @@ async function reload(id=S.id){
   resetFilters()
   S.page='Overview';S.assistant=false;S.lesson=1;S.bank=null;S.bankRecovery=false;S.chequeBank=null;S.report='Income statement'
   pickRange('six')
+  S.desk=''
+  if(selected?.practice){
+   const d=new Date()
+   S.start=iso(new Date(d.getFullYear(),d.getMonth()-6,1))
+   S.end=iso(new Date(d.getFullYear(),d.getMonth(),Math.max(15,d.getDate())))
+   S.range='custom'
+  }
  }
- const data=selected?await api('state',{book:selected.id,start:S.start,end:S.end}):null
+ let data=selected?await api('state',{book:selected.id,start:S.start,end:S.end}):null
+ if(change&&data?.payday&&data.exercise){
+  const last=data.payday.end.slice(0,7)===iso().slice(0,7)&&iso()>data.payday.end?iso():data.payday.end
+  if(data.exercise.through!==S.start||last!==S.end){
+   S.start=data.exercise.through;S.end=last
+   data=await api('state',{book:selected.id,start:S.start,end:S.end})
+  }
+ }
  S.session=session
  S.id=selected?.id??null
  S.data=data
@@ -115,7 +130,7 @@ function ruleView(id){
  <p class="wrap">${h(d.source)}</p>${a?note('Approved '+a.day+' · user '+a.actor):senior()?btn('approve','Review & approve','Check','primary',e.id):badge('Pending')}`)
 }
 function selectBooks(){
- modal('Your businesses',`<div class="results">${S.session.books.map(b=>btn('choose',b.name+' · '+b.country+' / '+b.currency+' · '+(b.practice?'Practice':b.role),b.practice?'GraduationCap':'Building2','result '+(b.id===S.id?'selected':''),b.id)).join('')}</div><footer>${btn('practice','New practice','GraduationCap','outline')}${btn('create','New business','Plus','primary')}</footer>`)
+ modal('Your businesses',`<div class="results">${S.session.books.map(b=>btn('choose',b.name+' · '+b.country+' / '+b.currency+' · '+(b.practice?'Practice #'+b.id:b.role),b.practice?'GraduationCap':'Building2','result '+(b.id===S.id?'selected':''),b.id)).join('')}</div><footer>${btn('practice','New practice','GraduationCap','outline')}${btn('create','New business','Plus','primary')}</footer>`)
 }
 function views(items){
  const key='report-views-'+S.session.user.id+'-'+S.id
@@ -128,6 +143,27 @@ async function action(a,v,el){
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
  switch(a){
  case 'practice':chooseCompany();break
+ case 'freshPractice':chooseCompany(S.data.book.config.classification);break
+ case 'nextPeriod':nextPeriod();break
+ case 'exampleEntry':await exampleEntry($('#sampleEntry').value,openForm,issue,commerceAction,updateDifference);break
+ case 'practiceExample':await exampleEntry(v,openForm,issue,commerceAction,updateDifference);break
+ case 'workshop':{
+  if(S.page!=='Practice')go('Practice')
+  $(v==='lessons'?'.learn':'.absteps')?.scrollIntoView({block:'start'})
+  break
+ }
+ case 'practiceSettle':{
+  if(!S.data.payday)throw Error('Open the current practice copy.')
+  const x=S.data.exercise,day=x.current.slice(0,8)+'15'
+  S.start=x.through;S.end=S.end>day?S.end:day;S.range='custom'
+  await reload()
+  const doc=S.data.documents.find(d=>d.id==v)
+  if(!doc?.open||!eligible(v)){documentView(v);break}
+  await openForm('settle',v)
+  $('dialog [name=ref]').value='TRAIN-'+eventBy(v).ref+'-'+(evt('Payment').filter(e=>e.parent==v).length+1)
+  $('dialog [name=day]').value=day
+  break
+ }
  case 'exerciseStep':await step(v,go,reload,openForm,report);break
  case 'chargeSheet':chargeSheet(v);break
  case 'correctTime':fixShift(v);break
@@ -213,7 +249,7 @@ async function action(a,v,el){
  case 'addLine':$('#lines').insertAdjacentHTML('beforeend',journalLine());break
  case 'addComponent':$('#components').insertAdjacentHTML('beforeend',component());break
  case 'removeLine':el.parentElement.remove();if($('#lines'))updateDifference();break
- case 'lesson':S.lesson=+v;go('Practice');break
+ case 'lesson':S.lesson=+v;go('Practice');$('.learn')?.scrollIntoView({block:'start'});break
  case 'answer':{
   const [id,answer]=v.split('-')
   await commit({action:'answer',id,answer,request:crypto.randomUUID(),book:S.id},false);break}
@@ -234,6 +270,13 @@ async function commit(p,notify=true){
  if(p.action==='import')S.bank=p.bank
  if(['bankReview','recoverBank','import','reconcile'].includes(p.action))S.bankRecovery=false
  if(p.action==='reset')S.lesson=1
+ if(S.data?.payday&&p.day&&p.day>S.end&&['depreciate','repay','budget','issue','journal','receive','consume','remit','taxpayment'].includes(p.action)){S.end=p.day;S.range='custom'}
+ if(p.action==='practiceNext'||p.action==='payRun'&&S.data?.payday){
+  S.start=S.data.exercise.through;S.range='custom'
+  const end=p.day||S.data.payday.nextEnd
+  if(end>S.end)S.end=end
+  S.page='Payroll';resetFilters()
+ }
  if(['issueCheques','chequeState'].includes(p.action)){S.page='Cheques';S.tab='Register';S.query=''}
  await reload(result.book||S.id)
  if(p.action==='advanceLeave')staffAction('personTab',eventBy(p.id).parent+'|Time & leave')
@@ -314,9 +357,15 @@ document.addEventListener('input',e=>{
  if(t.id==='global')searchRecords(t.value)
  if(t.closest('.jline'))updateDifference()
 })
+document.addEventListener('toggle',e=>{
+ if(e.target.matches('.deskGroup')&&e.target.open)S.desk=e.target.dataset.group
+},true)
 document.addEventListener('change',e=>run(async()=>{
  const t=e.target,v=t.value
- if(t.closest('[data-action="payRun"]'))refreshPay()
+ if(t.closest('[data-action="payRun"]')){
+  if(t.closest('.readyPay fieldset'))t.form.dataset.adjusted='1'
+  refreshPay()
+ }
  if(t.name==='country'){ 
   $('[name=region]').innerHTML=opts(S.session.regions[v])
   $('[name=framework]').innerHTML=opts(S.session.frameworks[v])
@@ -327,6 +376,7 @@ document.addEventListener('change',e=>run(async()=>{
   $('.fx').hidden=v===S.data.book.currency
   if($('.fx').hidden)all('.fx input').forEach(x=>x.value='')
  }
+ if(t.id==='sampleEntry')changeExample(v)
  if(t.id==='report')report(v)
  if(t.id==='ledgerFilter'){S.account=v;render()}
  if(t.id==='chequeBank'){S.chequeBank=v;render()}

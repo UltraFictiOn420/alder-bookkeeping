@@ -1,21 +1,25 @@
-ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.4.0
+ALDER BOOKS PORTABLE     |     WINDOWS x64     |     0.4.1
 =========================================================
 
 Take the whole folder with you. No installation or internet connection
 is required. This is an evaluation build. Use fictional records only.
 
-MOVING FROM AN EARLIER VERSION THROUGH 0.3.3
+MOVING FROM AN EARLIER VERSION
 
-Use Save copy in the old launcher, then Back up & exit. Keep the original
-folder unchanged. Extract 0.4.0 into a NEW folder. Before opening the new
-program, copy the verified backup into its empty Books folder with the
-exact name Alder.sqlite3. Do not overwrite any existing database.
-First launch upgrades the working copy to format 3. Older programs will
-refuse it. A Before-Alder-040 copy stays in Books. Keep it private.
-Sign in with the old credentials and compare balances and attachments.
-See Backups/Recovery.txt. Older group payroll has no employee detail
-to import. Add profiles separately. A fresh practice company includes
-fictional staff and time records.
+In the old launcher, choose Save copy, then Back up & exit. Preserve the
+old folder. Extract 0.4.1 into a NEW folder. Before the first launch,
+copy the verified backup to its empty Books folder and name the file
+Alder.sqlite3. Never overwrite a working database. Sign in with your
+old login. Check the trial balance and an attachment before continuing.
+
+0.4.0 and 0.4.1 both use format 3. A copy from 0.3.3 or earlier first
+gets a verified Before-Alder-040 checkpoint. Keep all copies private.
+See Backups/Recovery.txt for details.
+
+In an older practice business, select Open a stocked copy and then
+Start practice. This creates a separate copy with the same scenario.
+Your original entries and lessons remain in the old book. Check the
+practice number in the business switcher. Reset archives a book.
 
 FIRST USE
 
@@ -36,7 +40,22 @@ FIRST USE
    You can use the same login when you move the folder to another PC.
    The app does not look for or copy existing records from the host PC.
 
-NEW IN 0.4.0
+FIRST PAYDAY IN 0.4.1
+
+- Pick any of the 15 practice businesses. On Overview choose Run payroll.
+  All five people, dates, hours, deductions and employer amounts are ready.
+  Expand Review pay & deductions to inspect a person. Check the inputs,
+  choose Review payroll, compare the totals and post the sample entry.
+- Open a pay stub. On Payroll, review the next shift and approve or reject
+  it. Choose Prepare next payday to generate the next sample time records.
+  No wages are posted until you review and confirm another run.
+- Open Practice for 14 prepared entries and 20 tasks. Start with the
+  customer payment or a supplier bill. Try the five month-end checks.
+- Practice uses fictional data and training figures. Do not send payments,
+  submit returns or use any sample amounts for real payroll. Use an
+  independent reference before relying on any calculation.
+
+ACCOUNTING CONTROLS FROM 0.4.0
 
 - To file a receipt for a paid bill, open Purchases, open the bill and
   choose Attach receipt. If you started a paid expense, check the
@@ -50,7 +69,7 @@ NEW IN 0.4.0
   before you type LOCK or CLOSE. The lock cannot be reversed.
 - Check both the memo and reference for a cheque number. A conflict
   needs an owner or reviewer to check the bank evidence.
-- Earlier versions cannot use a format 3 ledger. Never mix program
+- Versions through 0.3.3 cannot use a format 3 ledger. Never mix program
   folders when upgrading. See Backups/Recovery.txt.
 
 ALSO INCLUDED FROM 0.3.3
@@ -111,7 +130,7 @@ PAYROLL AND CHEQUE PRINTING
 
 WHAT TO TRY
 
-- Open Alder-Bookkeeping-Guide-0.4.0.html in a browser for a worked
+- Open Alder-Bookkeeping-Guide-0.4.1.html in a browser for a worked
   payroll example, searchable offline handbook and upgrade notes.
 - Choose Employees for profiles and timesheets. Payroll contains pay
   runs, pay stubs, deductions and remittances. Employee access is

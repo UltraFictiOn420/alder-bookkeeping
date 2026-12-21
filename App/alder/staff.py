@@ -9,7 +9,7 @@ from .core import (choice, number, require, day, field, money, rounded, REGIONS,
 from . import canada,payterms,leave
 from .operations import DEDUCTIONS, EMPLOYER, payroll_parts
 
-PRIVATE={"Time correction","Payroll clearance","Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
+PRIVATE={"Practice payday","Time correction","Payroll clearance","Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
          "Pay detail","Pay cancellation","Personnel file","Employee memo"}
 ACTIONS={"correctTime","advanceLeave","recoverTime","taxSetup","employee","staffGrant","hours","timeDecision","withdrawTime","leave","staffNote","payRun","cancelRun"}
 CYCLE={"Weekly":52,"Biweekly":26,"Twice monthly":24,"Monthly":12}

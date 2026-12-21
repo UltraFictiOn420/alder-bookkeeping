@@ -145,3 +145,80 @@ input.stockTick{width:17px;height:17px;cursor:pointer;accent-color:#166348}
 .evidencePanel .btn.link{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:540px){.purchaseCheck{padding:11px}.priorPurchase .row>.btn{width:100%;min-height:38px;white-space:normal}}
 
+
+/* Training companies and their editable pay register */
+.trainIntro.abnotice{background:linear-gradient(100deg,#e5f5e9,#f1f8ed);border:1px solid #bddbc9;padding:19px 22px;border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:0 0 19px;color:var(--pine)}
+.trainIntro h2,.exerciseDesk h2{font-size:21px;letter-spacing:-.45px;margin:4px 0}
+.trainLabel{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#276855}
+.trainIntro p,.exerciseDesk p,.storyStart p,.trainingPay p{margin:5px 0 0;line-height:1.48;color:#405e57}
+.trainIntro .primary{white-space:nowrap}
+.practiceStats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;overflow:hidden;border:1px solid var(--border);background:var(--border);border-radius:14px;margin-bottom:20px}
+.practiceStats button{background:white;text-align:left;color:var(--pine);padding:14px 16px;display:grid;gap:3px}
+.practiceStats button:hover{background:#f0f6f1}
+.practiceStats strong{font-size:22px;line-height:1.25;font-weight:660;font-variant-numeric:tabular-nums}
+.practiceStats span{font-size:13px;color:var(--muted)}
+.exerciseDesk{margin-bottom:24px}
+.exerciseDesk>p{margin:0 0 13px}
+.deskGroup{margin:9px 0;background:white;border:1px solid var(--border);border-radius:14px;padding:0 18px}
+.deskGroup summary{list-style:none;cursor:pointer;font-weight:650;font-size:15px;display:flex;align-items:center;gap:10px;padding:15px 0;color:#19463b}
+.deskGroup summary::-webkit-details-marker{display:none}
+.deskGroup summary small{margin-left:auto;font-weight:500;color:var(--muted)}
+.deskGroup summary:after{content:'+';font-size:20px;font-weight:400}
+.deskGroup[open] summary:after{content:'−'}
+.deskItem{padding:13px 0;display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #e5ebe7}
+.deskItem p{font-size:13px;max-width:72ch}
+.deskItem button{white-space:nowrap}
+.trainingPay{padding:15px 17px;background:#edf7ef;border-radius:12px;margin-top:2px}
+.trainingPay h3{font-size:18px;margin:5px 0}
+.trainingPay p{font-size:13px}
+.payTotal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0;border-block:1px solid #c6e1ce;padding:11px 0}
+.payTotal small,.payTotal strong,.readyPay label small{display:block;color:#466259}
+.payTotal strong{font-size:17px;color:#123d34;margin-top:3px;font-variant-numeric:tabular-nums}
+.payTotal p{grid-column:1/-1}
+.readyPay.payrow{padding:12px 15px;margin-bottom:9px}
+.readyPay:has(:checked){border-color:#c6dcd1}
+.payLine,.payValue{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap}
+.payLine label.check{align-items:center;margin:0}
+.payLine label b{color:var(--pine);font-size:14px}
+.readyPay label small{font-weight:400;font-size:12px;margin-top:1px}
+.readyPay .caption{font-size:12px;color:var(--muted)}
+.payValue{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.payValue b{margin-left:5px;font-size:14px;color:var(--ink)}
+.readyPay summary{margin:6px 0 0 24px;color:var(--teal);cursor:pointer;font-size:13px;font-weight:600}
+.readyPay .payterms{font-size:13px;line-height:1.65;padding:12px 0 0}
+.readyPay:has(input:unchecked) .payValue{opacity:.55}
+.readyPay details[hidden],.trainingPay [hidden]{display:none!important}
+form[data-adjusted] .readyPay .payValue{display:none}
+.learn,.absteps{scroll-margin-top:96px}
+@media(max-width:825px){
+ .practiceStats{grid-template-columns:repeat(3,1fr)}
+ .practiceStats button{padding:11px}.practiceStats strong{font-size:19px}
+ .deskItem{gap:10px;flex-wrap:wrap}
+ .payTotal{grid-template-columns:1fr 1fr}
+ .deskGroup{padding:0 12px}.deskGroup summary{font-size:14px}.deskGroup summary small{display:none}.deskGroup summary:after{margin-left:auto}
+ .trainIntro.abnotice{padding:15px;gap:12px}
+ .payLine .payValue{gap:10px}.readyPay .caption,.readyPay summary{margin-left:0}
+ .trainingPay{padding:13px}
+}
+
+
+.entryLab{display:grid;grid-template-columns:minmax(210px,1.2fr) 2fr max-content;gap:16px;align-items:center;margin:14px 0 16px;padding:13px 18px;background:#eaf1f8;border-radius:14px}
+.entryLab .trainLabel{color:#325378;display:block;margin-bottom:6px}
+.entryLab p{color:#35506b;margin:0;font-size:13px}
+.entryLab select{width:100%}
+dialog .readyPay details{padding:0;margin:4px 0 0;border:0;background:transparent}
+dialog .readyPay summary{padding:3px 0;margin:2px 0 0 24px}
+dialog .readyPay .payLine label.check{width:auto;flex:1;min-width:min(100%,210px)}
+dialog .payrow.readyPay{padding:9px 14px;margin-bottom:7px}
+.payBreakdown{padding:8px 12px;background:var(--tint);border-radius:8px;margin-top:6px}
+.payBreakdown b{display:inline-block;min-width:156px}
+form[data-adjusted] .readyPay .payterms{display:none}
+form[data-adjusted] .payLine label small{display:block}
+.trainIntro.abnotice{margin-bottom:2px}
+@media(max-width:770px){
+ .entryLab{grid-template-columns:1fr;gap:10px}
+ dialog .readyPay .payLine label.check{min-width:100%}
+ dialog .readyPay summary{margin-left:0}
+ .deskItem{display:grid;grid-template-columns:1fr}
+}
+

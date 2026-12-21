@@ -98,6 +98,9 @@ def dispatch(db, uid, p):
     elif action in ("yearclose","advance","taxpayment"):
         from .closing import fiscal_close,advance,tax_settlement
         result={"yearclose":fiscal_close,"advance":advance,"taxpayment":tax_settlement}[action](c,p)
+    elif action=="practiceNext":
+        from .practice_pay import advance as next_period
+        result=next_period(c,p)
     elif action=="fieldExercise":
         from .alberta import assess
         result=assess(c,p)

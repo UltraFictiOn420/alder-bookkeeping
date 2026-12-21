@@ -1,7 +1,6 @@
 """Private fictional books and recorded formative assessments."""
-from datetime import date,timedelta
-from .core import choice, require, new_book, number
-from .trade import trade,issue,settle
+from datetime import date
+from .core import choice, require, number
 
 SCENARIOS = {"Studio":("Juniper Design Co.","CA","AB","CAD","ASPE","Brand identity"),
              "Retail":("Fjord Paper Goods","US","OR","USD","US GAAP","Stationery order"),
@@ -74,47 +73,4 @@ def practice(db,uid,p,c=None):
         db.execute("UPDATE books SET archived=1 WHERE id=?",(c.id,))
     else:
         scenario=choice(p.get("scenario","Studio"),SCENARIOS,"practice scenario")
-    if scenario in alberta.FIRMS:
-        return alberta.begin(db,uid,scenario,today)
-    name,country,region,currency,framework,work = SCENARIOS[scenario]
-    ctx=new_book(db,uid,dict(name=name,country=country,region=region,currency=currency,framework=framework,
-                 structure="Corporation",fiscal="1",classification=scenario),True)
-    def when(days):
-        return (today-timedelta(days=days)).isoformat()
-    ctx.post(when(166),"Opening capital · founder deposit","Opening",[("1000",1200000),("3000",-1200000)])
-    parties=[]
-    for i,n in enumerate(["Harbour House","Fable Coffee","Slate & Pine","Westward Studio","Elmfield Group",
-                          "Moss Printworks","Station Supply","Willow Properties"]):
-        parties.append(trade(ctx,dict(action="contact",kind="Customer" if i<5 else "Supplier",name=n,
-                       email="office@"+str(i)+".example"))["event"])
-    base=dict(day=when(0),currency=currency,tax="Outside scope",evidence="Fictional scenario excludes tax for the exercise.")
-    for i,(ago,price,paid) in enumerate([(161,3200,3200),(130,4900,4900),(104,4100,4100),(85,6500,6500),
-                                        (60,5800,5800),(44,7300,7300),(31,3800,1900),(18,4250,0),(7,2600,600),(2,1850,0)]):
-        e=issue(ctx,dict(base,kind="Invoice",ref=f"INV-{1041+i}",memo=work,day=when(ago),due=when(ago-21),
-                    amount=str(price),contact=parties[i%5],code="4000" if scenario in ("Retail","E-commerce") else "4100",tag="Main"))
-        if paid:
-            settle(ctx,dict(action="settle",id=e,day=when(max(ago-5,0)),amount=str(paid),bank="1000",ref=f"REC-{301+i}"))
-    for i,ago in enumerate([150,120,90,60,30,4]):
-        issue(ctx,dict(base,kind="Expense",ref=f"RENT-{i+1}",memo="Studio rent",day=when(ago),amount="1250",
-                       contact=parties[7],bank="1000",code="5200",tag="Main"))
-    for i,(ago,amount) in enumerate([(144,455),(110,1320),(68,970),(33,1570),(14,810),(3,640)]):
-        e=issue(ctx,dict(base,kind="Bill",ref=f"B-{813+i}",memo="Production services" if i%2==0 else "Supplies",
-                     day=when(ago),due=when(ago-14),amount=str(amount),contact=parties[5+i%2],
-                     code="5300" if i%2==0 else "5100",tag="Main"))
-        if i<4:
-            settle(ctx,dict(action="settle",id=e,day=when(ago-6),amount=str(amount),bank="1000",ref=f"PAY-{210+i}"))
-    for name,offset in [("Review overdue invoices",0),("Match the bank statement",2),("Check supplier bills",4)]:
-        ctx.event("Task",when(-offset),dict(name=name,owner=""))
-    from .staff import create_or_update, record
-    for n,first,last,job,department,basis,rate in [(1,"Jamie","Chen","Coordinator","Operations","Hourly","24.50"),
-                                                  (2,"Morgan","Roy","Team lead","Sales","Salary","62400")]:
-        ident=create_or_update(ctx,dict(first=first,last=last,job=job,department=department,code=f"EMP-{n:03}",
-           status="Active",category="Full-time",hire=when(150),region=region,rate=rate,otRate="40",basis=basis,
-           cycle="Biweekly",method="Direct deposit",standard="40",vacationCredit="3",sickCredit="1",
-           openingVacation="24",openingSick="8",email=first.lower()+"@example.com",costCentre=department,
-           location="Main office",notes="Fictional practice employee",provider="Demo register",federalForm=when(150)))
-        if n==1:
-            t=record(ctx,dict(action="hours",id=ident,day=when(2),regular="7.50",overtime="1",tag="Main"))
-            record(ctx,dict(action="timeDecision",id=t,decision="Approved",note="Sample time"))
-            record(ctx,dict(action="hours",id=ident,day=when(1),regular="8",tag="Main"))
-    return {"book":ctx.id}
+    return alberta.begin(db,uid,scenario,today)

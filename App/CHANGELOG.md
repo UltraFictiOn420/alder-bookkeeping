@@ -1,5 +1,13 @@
 # Change history
 
+## 0.4.1 · 20 December 2026
+
+- Rebuild all 15 training companies with 75 fictional employees. Each has six months of work, 12 completed payrolls, 52 pay statements, 10 customers, 8 suppliers and a current pay period ready for review.
+- Inspect the pay register, approve time, post a full or partial roster and prepare later periods without resetting. Use the current Canadian calculation where available and labelled sample registers elsewhere.
+- Fill the remaining books with customer and supplier transactions, open and converted orders, credits, tax payments, loan instalments, card activity, stock, recurring work, budgets, private drafts and source PDFs.
+- Add 14 prefilled examples, 20 task links, a month-end exercise and guided help. Open a separate stocked copy from older scenarios without changing their entries.
+- Keep ledger format 3 and include the local runtime. Use fictional information only.
+
 ## 0.4.0 · 20 December 2026
 
 - Open the original purchase and attach a receipt without adding a payment or expense. A draft closes only after a successful, confirmed attachment. Cancelling, a stale edit, a repeated file or a bad upload keeps the saved work.

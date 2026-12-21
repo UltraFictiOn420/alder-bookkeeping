@@ -1,10 +1,14 @@
 # Alder 1.0 acceptance record
 
-**20 December 2026 · 0.4.0 evaluation · Hold 1.0**
+**20 December 2026 · 0.4.1 evaluation · Hold 1.0**
 
 Six of 32 core checks have evidence. The remaining 26 core checks are open. Four more checks await a scope decision. Only a recorded decision can add or exclude these four. Existing data still needs a supported way to open or migrate it. No scope decision has been assumed.
 
 [Reproduce the tests](TESTING.md) · [Archive digests](../SHA256SUMS.txt) · [Month-end comparisons](monthly-checks-0.4.0.csv) · [Previous 48 findings](ROADMAP.md)
+
+## 0.4.1 · Practice companies
+
+All 15 [practice businesses](PRACTICE.md) passed payroll and month-end checks with their own customer, supplier, bank and employee histories. The [Windows tests](TESTING.md) also cover opening a stocked copy without changing prior practice work or a separate client book. D06 remains open for observed sessions with users.
 
 ## 0.4.0 · Accounting integrity
 

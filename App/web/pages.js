@@ -145,6 +145,7 @@ function insights(){
 }
 import {backlog} from './guard.js'
 import {classroom} from './study.js'
+import {practiceDesk} from './training.js'
 function review(){
  const data=S.data,v=data.stats,tasks=pending(),files=evt('File'),reviewed=evt('Review').map(e=>e.journal)
  const candidates=data.lines.filter(l=>!reviewed.includes(l.journal))
@@ -169,7 +170,7 @@ function practice(){
  const item=ls.find(x=>x.id===S.lesson)||ls[0],done=ls.filter(x=>x.passed).length
  const answers=evt('Attempt').filter(x=>x.data.id===item.id)
  const last=answers.at(-1)?.data
- return heading('Practice centre',done+' of '+ls.length+' completed · '+evt('Attempt').length+' attempts',btn('practice','New scenario','Plus','outline')+btn('reset','Reset practice','RotateCcw','outline'))+classroom()+
+ return heading('Practice centre',done+' of '+ls.length+' lessons completed · '+evt('Attempt').length+' attempts',btn('practice','New scenario','Plus','outline')+btn('reset','Reset practice','RotateCcw','outline'))+practiceDesk()+classroom()+
  `<div class="learn">${panel('Your lessons',`<div class="lessons">${ls.map(l=>btn('lesson',l.id+'. '+l.title,l.passed?'CircleCheck':'CircleDashed',l.id===item.id?'on':'',l.id)).join('')}</div>`)}
  ${panel(item.title,`<div class="lesson"><h3>${h(item.question)}</h3>${item.choices.map((x,i)=>btn('answer',x,'','answer',item.id+'-'+(i+1))).join('')}
  ${last?`<div class="feedback ${last.correct?'yes':''}"><strong>${last.correct?'Correct':'Review your answer'}</strong><p>You chose “${h(last.selected)}”. ${last.correct?'':'The answer is “'+h(last.solution)+'”.'}</p><p>${h(last.reason)}</p>
@@ -178,7 +179,7 @@ function practice(){
 }
 function settings(){
  const b=S.data.book,u=S.session.user
- return heading('Settings','Portable evaluation build · v0.4.0',btn('switch','Businesses','Building2','outline'))+
+ return heading('Settings','Portable evaluation build · v0.4.1',btn('switch','Businesses','Building2','outline'))+
  panel('Business profile',`<dl>${Object.entries({name:b.name,country:b.country,region:b.region,currency:b.currency,...b.config,'locked through':b.locked||'No lock'}).map(([k,v])=>`<dt>${h(k.replace('_',' '))}</dt><dd>${h(v||'—')}</dd>`).join('')}</dl>`,owner()?btn('lock','Lock period','LockKeyhole','outline'):'')+
  (owner()?panel('Compare copies',note('Compare this company with a record exported from another copy of the same upgraded file. Includes posted and recorded activity. No entries are imported or merged.')+toolbar(btn('saveIdentity','Export comparison record','Download','outline')+btn('compareIdentity','Compare a record','FileText','outline'),'File ID · '+h(S.data.origin))):'')+
  panel('Company access',table(['Login','Role','Employee files & payroll'],S.data.members.map(m=>[h(m.name),badge(m.role),m.role==='Owner'?'Included':owner()&&['Bookkeeper','Reviewer'].includes(m.role)?btn('staffGrant',m.staffAccess?'Remove access':'Grant access','','outline small',m.id):'—'])),owner()&&!b.practice?btn('member','Manage','UserPlus','outline'):'')+

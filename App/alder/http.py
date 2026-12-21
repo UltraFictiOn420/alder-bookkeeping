@@ -40,7 +40,7 @@ def api(db,p,token,cookies,port):
             if not user:
                 return dict(setup=not db.execute("SELECT 1 FROM users").fetchone(),user=None)
             return dict(user=user,books=list_books(db,user["id"]),regions=REGIONS,frameworks=FRAMEWORKS,
-                        currencies=CURRENCIES,alberta=alberta.catalog(),scenarios={k:list(v[:3]) for k,v in SCENARIOS.items()})
+                        currencies=CURRENCIES,alberta=alberta.catalog(),training=alberta.training_catalog(),scenarios={k:list(v[:3]) for k,v in SCENARIOS.items()})
         require(user,"Your session ended. Please sign in again.",401)
         uid=user["id"]
         if action=="logout":
