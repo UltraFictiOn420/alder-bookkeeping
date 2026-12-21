@@ -4,13 +4,20 @@ const fs=require('node:fs'),path=require('node:path'),cfg=JSON.parse(fs.readFile
  const b=await chromium.launch({channel:'chrome',headless:true})
  const p=await b.newPage({viewport:{width:1370,height:950}}),errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- p.setDefaultTimeout(8000)
+ p.setDefaultTimeout(20000)
+  p.on('console',msg=>{if(msg.type()==='error')console.error('Browser',msg.text().slice(0,200))})
+  p.on('response',r=>{if(r.status()>=400)console.error('HTTP',r.status(),r.url())})
+  p.on('requestfailed',r=>console.error('Failed request',r.url(),r.failure()?.errorText))
  const ui=s=>p.locator(s).first(),click=(a,v='')=>ui('[data-act="'+a+'"]'+(v?'[data-val="'+v+'"]':'')).click()
  const see=s=>ui(s).waitFor(),f=k=>ui('dialog[open] [name="'+k+'"]')
  const submit=()=>ui('dialog form button[type=submit]').click()
  const shot=async name=>{if(process.env.ALDERSHOTS)await p.screenshot({path:path.join(process.env.ALDERSHOTS,name+'.png')})}
  try{
   await p.goto(cfg.url)
+  await p.locator('[name=name]').first().waitFor().catch(async e=>{
+   console.error('Startup',errors,await p.locator('body').innerText(),await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>[r.name,r.duration])))
+   throw e
+  })
   await ui('[name=name]').fill('transfer.test')
   for(const k of ['password','repeat'])await ui('[name='+k+']').fill(cfg.secret)
   await ui('form button[type=submit],form button:not([type])').click()

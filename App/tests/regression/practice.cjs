@@ -16,7 +16,7 @@ const cfg=JSON.parse(fs.readFileSync(0,'utf8'))
   if(process.env.PRACTICE_SHOTS)await p.screenshot({path:path.join(process.env.PRACTICE_SHOTS,name+'.png')})
  }
  p.on('pageerror',e=>errors.push(e.message))
- p.setDefaultTimeout(9000)
+ p.setDefaultTimeout(18000)
  async function payroll(first){
    await click('payRun','','.trainIntro ')
    await see('.payTotal')

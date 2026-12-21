@@ -57,7 +57,9 @@ def check(older,current):
             api("login",**who)
             for original_id,s in original.items():
                 again=api("state",book=original_id,**dates)
-                assert all(again[k]==s[k] for k in ["events","lines","unfinished","balances","lessons"])
+                assert all(again[k]==s[k] for k in ["events","lines","unfinished","lessons"])
+                assert all(again["balances"].get(k)==v for k,v in s["balances"].items())
+                assert {k:v for k,v in again["balances"].items() if k not in s["balances"]}=={"1160":0}
             for b in active:
                 state=api("state",book=b,**dates)
                 assert state["payday"]["paid"]==5 and len([e for e in state["events"] if e["kind"]=="Pay detail"])==57

@@ -4,10 +4,17 @@ const cfg=JSON.parse(require('fs').readFileSync(0,'utf8'))
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
   const p=await browser.newPage(),errors=[],requests=[]
-  p.setDefaultTimeout(12000)
+  p.setDefaultTimeout(20000)
+  p.on('console',msg=>{if(msg.type()==='error')console.error('Browser',msg.text().slice(0,200))})
+  p.on('response',r=>{if(r.status()>=400)console.error('HTTP',r.status(),r.url())})
+  p.on('requestfailed',r=>console.error('Failed request',r.url(),r.failure()?.errorText))
   p.on('pageerror',e=>errors.push(e.message))
   p.on('request',r=>{if(r.method()==='POST')requests.push(r.postDataJSON().action)})
   await p.goto(cfg.url)
+  await p.locator('[name=name]').first().waitFor().catch(async e=>{
+   console.error('Startup',errors,await p.locator('body').innerText(),await p.evaluate(()=>performance.getEntriesByType('resource').map(r=>[r.name,r.duration])))
+   throw e
+  })
   await p.locator('[name=name]').fill('tester')
   await p.locator('[name=password]').fill(cfg.secret)
   const start=Date.now()

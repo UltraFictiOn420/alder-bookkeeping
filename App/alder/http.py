@@ -7,7 +7,9 @@ import secrets
 import sqlite3
 from http.cookies import SimpleCookie
 from pathlib import Path
-from wsgiref.simple_server import WSGIRequestHandler,make_server
+from wsgiref.simple_server import WSGIServer,WSGIRequestHandler,make_server
+from socketserver import ThreadingMixIn
+from threading import BoundedSemaphore,Lock
 from http import HTTPStatus
 
 from .core import Book,Problem,REGIONS,FRAMEWORKS,CURRENCIES,db_open,digest,pack,require,transaction
@@ -119,6 +121,7 @@ def api(db,p,token,cookies,port):
 
 
 def application(path,port):
+    command_lock=Lock()
     def app(env,respond):
         status=200
         mime="application/json"
@@ -144,7 +147,8 @@ def application(path,port):
                 cookie=SimpleCookie(env.get("HTTP_COOKIE","")).get(f"alder{port}")
                 db=db_open(path)
                 try:
-                    body=pack(api(db,payload,cookie.value if cookie else "",headers,port)).encode()
+                    with command_lock:
+                        body=pack(api(db,payload,cookie.value if cookie else "",headers,port)).encode()
                 finally:
                     db.close()
         except Problem as err:
@@ -169,7 +173,34 @@ class Handler(WSGIRequestHandler):
         pass
 
 
+class LocalServer(ThreadingMixIn,WSGIServer):
+    """Allow idle browser connections without blocking API calls. Join workers before backup."""
+    daemon_threads=False
+    block_on_close=True
+    request_queue_size=32
+
+    def __init__(self,*args,**kwargs):
+        self.slots=BoundedSemaphore(12)
+        super().__init__(*args,**kwargs)
+
+    def process_request(self,request,client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request,client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self,request,client_address):
+        try:
+            super().process_request_thread(request,client_address)
+        finally:
+            self.slots.release()
+
+
 def server(path,port):
-    http=make_server("127.0.0.1",port,None,handler_class=Handler)
+    http=make_server("127.0.0.1",port,None,server_class=LocalServer,handler_class=Handler)
     http.set_app(application(path,http.server_port))
     return http
