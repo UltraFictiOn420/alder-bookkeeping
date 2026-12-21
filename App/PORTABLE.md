@@ -38,7 +38,7 @@ The developer portability test, tests/portable_test.py, takes the path of a pris
 
 ## Test boundary
 
-The packaged application was exercised on a single Windows 11 x64 system with Python deliberately absent from the subprocess search path. Checks included the native launcher diagnostic, verified backups, saved account and attachment, copy to a different path containing spaces and Unicode, fresh sign-in, duplicate-instance denial and missing-ledger refusal. The browser walkthrough also used an instrumented test copy of the launcher that sends its URL to Playwright instead of invoking the desktop browser. Windows 10, other PCs, physical media, sudden removal, managed-device policies, antivirus trust and the user's actual default browser association were not independently tested.
+Windows x64 checks use disposable copies with Python deliberately absent from the subprocess search path. Checks included the native launcher diagnostic, verified backups, saved account and attachment, copy to a different path containing spaces and Unicode, fresh sign-in, duplicate-instance denial and missing-ledger refusal. The browser walkthrough also used an instrumented test copy of the launcher that sends its URL to Playwright instead of invoking the desktop browser. Windows 10, other PCs, physical media, sudden removal, managed-device policies, antivirus trust and the user's actual default browser association were not independently tested.
 
 ## Licence and dependencies
 

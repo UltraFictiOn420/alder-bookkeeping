@@ -309,7 +309,7 @@ async function commit(p,notify=true){
  if(notify)toast(['import','journalImport'].includes(p.action)?p.action==='import'?result.sourceRows+' rows · '+result.added+' added · '+result.duplicates+' duplicates · '+result.excluded+' excluded':result.added+' records imported':result.signedOut?'Sign in again to continue.':'Saved successfully')
 }
 async function submit(el){
- if(el.id.startsWith('move'))return moveSubmit(el,reload)
+ if(el.matches('#moveStart,#moveMap,#moveVerify,#moveUndo'))return moveSubmit(el,reload)
  const a=el.dataset.action,fields=await values(el)
  if(a==='swapMatches'){
   for(const [i,key] of ['first','second'].entries()){

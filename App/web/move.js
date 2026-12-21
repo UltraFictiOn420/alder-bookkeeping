@@ -152,12 +152,12 @@ export async function moveAction(a,v,el,reload,edit){
  }else throw Error('Choose a transfer action.')
 }
 export async function moveSubmit(el,reload){
- if(el.id==='moveStart'){capture();return map()}
- if(el.id==='moveMap'){
+ if(el.matches('#moveStart')){capture();return map()}
+ if(el.matches('#moveMap')){
   data.mapping=Object.fromEntries(all('[data-source]',el).map(x=>[x.dataset.source,x.value.trim()]))
   return verify(await api('transferCheck',data))
  }
- if(el.id==='moveVerify'){
+ if(el.matches('#moveVerify')){
   const r=await api('transferApply',{...data,verified:'yes',token:preview.token})
   const end=preview.cutoff
   $('#dialog').close()
@@ -165,7 +165,7 @@ export async function moveSubmit(el,reload){
   if(S.start>end||S.end<end){S.end=end;S.start=end.slice(0,4)+'-01-01';S.range='custom';await reload(r.book)}
   return report(true)
  }
- if(el.id==='moveUndo'){
+ if(el.matches('#moveUndo')){
   await api('transferUndo',{confirm:el.elements.confirm.value})
   $('#dialog').close();await reload(null);toast('Transfer archived. Other books are unchanged.')
  }
