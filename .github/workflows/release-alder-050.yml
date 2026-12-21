@@ -12,55 +12,36 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      actions: read
       contents: read
-      issues: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install the PDF reader already used in the Windows checks
-        run: |
-          python -m pip install --disable-pip-version-check --only-binary=:all: pypdf==5.9.0
-      - name: Review historical author metadata and the earlier PDF without logging values
+      - name: Check whether public attribution would reveal a new owner address
         env:
           GH_TOKEN: ${{ github.token }}
         shell: python
         run: |
-          import collections, os, re, subprocess, tempfile
-          from pathlib import Path
-          import pypdf
-
-          def git(*args):
-              return subprocess.check_output(['git',*args]).decode()
-          def classify(e):
-              local,_,domain = e.lower().rpartition('@')
-              if not domain or domain.endswith(('.example','.invalid','.test','.local')) or domain in ['localhost','example.com','example.org']:
-                  return 'synthetic or local'
-              if domain.endswith('noreply.github.com') or 'noreply' in local or 'no-reply' in local or '[bot]' in local:
-                  return 'no-reply or bot'
-              if domain in ['openai.com','github.com'] and local in ['codex','chatgpt','actions','github','web-flow']:
-                  return 'service identity'
-              if 'alder' in local and 'alder' in domain:
-                  return 'project'
-              if domain in ['gmail.com','outlook.com','live.com','yahoo.com','hotmail.com','icloud.com','proton.me']:
-                  return 'personal mailbox'
-              return 'other'
-
-          emails=set(git('log','--all','--format=%ae%n%ce').splitlines())
-          print('REVIEW address types',dict(collections.Counter(classify(e) for e in emails)))
-          for c in ['refs/remotes/origin/main','refs/tags/v0.3.3','refs/remotes/origin/migration/0.5.0','refs/remotes/origin/practice/0.4.1']:
-              print('REVIEW',c,[classify(e) for e in git('show','-s','--format=%ae%n%ce',c).splitlines()])
-          with tempfile.TemporaryDirectory() as tmp:
-              subprocess.run(['gh','release','download','v0.3.3','--repo',os.environ['GITHUB_REPOSITORY'],'--dir',tmp,'--pattern','*.pdf'],check=True)
-              for path in Path(tmp).glob('*.pdf'):
-                  pdf = pypdf.PdfReader(path)
-                  t = '\n'.join((p.extract_text() or '') for p in pdf.pages)
-                  print('REVIEW older PDF',len(pdf.pages),'pages and',len(t),'characters')
-                  mail=re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}',t,re.I)
-                  print('REVIEW PDF email types',dict(collections.Counter(classify(e) for e in mail)))
-                  print('REVIEW PDF local profile paths',len(re.findall(r'(?i)[a-z]:[\\/]+users[\\/]+',t)))
-                  print('REVIEW PDF access token patterns',len(re.findall(r'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}',t)))
-                  print('REVIEW PDF metadata author generic',str(pdf.metadata.author or '').lower() in ['','chatgpt','alder','openai','anonymous','alder bookkeeping','codex'])
+          import json, os, subprocess
+          def public(route):
+              return json.loads(subprocess.check_output(['gh','api',route],stderr=subprocess.DEVNULL))
+          def author(ref):
+              return subprocess.check_output(['git','show','-s','--format=%ae',ref]).decode().strip().casefold()
+          owner=os.environ['GITHUB_REPOSITORY_OWNER']
+          contact=author('refs/remotes/origin/main')
+          card=public('users/'+owner)
+          visible=(card.get('email') or '').casefold()==contact
+          print('REVIEW commit address visible on the public owner profile:', visible)
+          print('REVIEW current and earlier snapshot use same contact:',author('v0.3.3')==contact)
+          if not visible:
+              for repo in public('users/'+owner+'/repos?type=owner&sort=pushed&per_page=30'):
+                  if repo['private'] or repo['fork'] or repo['owner']['id'] != card['id']: continue
+                  try:
+                      latest=public('repos/'+repo['full_name']+'/commits?author='+owner+'&per_page=5')
+                  except subprocess.CalledProcessError:
+                      continue
+                  if any((entry['commit']['author']['email'] or '').casefold()==contact for entry in latest if (entry.get('author') or {}).get('id') == card['id']):
+                      visible=True
+                      break
+          print('REVIEW same author address already publicly visible:',visible)
