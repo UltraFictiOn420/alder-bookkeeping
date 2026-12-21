@@ -1,0 +1,49 @@
+name: Alder reader compatibility and resets
+on:
+  push:
+    branches: ['migration/0.5.0']
+    paths:
+      - 'qa/**'
+      - '.github/workflows/alder-readers.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 14
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: d4e3cdd514af2b7631228cded6ffa5cb5ff857b1
+          path: previous/033
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 63bad5629d803ed0407a939ddd26c6aa7c9a7c1a
+          path: previous/040
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 225e562b594a01eaad27dbebcadd798a61964a7d
+          path: previous/041
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install browser driver for isolated launcher test
+        run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - name: Prior readers, forward conversion, user interface and exit
+        run: python -u -B qa/upgrade.py previous
+      - name: Check resets and reopen all examples
+        if: always()
+        run: python -u -B qa/reset.py
