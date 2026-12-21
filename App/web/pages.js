@@ -27,7 +27,7 @@ function trades(sale){
  panel(S.filter==='All'?'':S.filter+' · '+list.length,toolbar(tabs(['All','Open','Overdue','Settled',...(sale?[]:['Expenses'])],S.filter,'filter'),searchBox())+
  table(['Document',part,'Issued','Due','Status','#Total','#Open',''],list.reverse().map(e=>{
  const d=e.data,c=d.currency
- return [docLink(e),h(d.name),date(e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
+ return [docLink(e)+(d.opening?' '+badge('Opening','gold'):''),h(d.name),date(d.issued||e.day,true),expense?'—':date(d.due,true),e.open?e.late>0?badge('Overdue','red'):badge('Open','gold'):badge('Settled','green'),
  cash(d.gross,c)+' '+c,cash(e.open,c),tradeAction(e,sale)]
  }),has?'No matching documents.':'Add a '+part.toLowerCase()+' before entering a document.','docList'))+orderList(sale)
 }

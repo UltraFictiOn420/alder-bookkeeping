@@ -14,9 +14,9 @@ function book(){
  return lookup
 }
 const activity=id=>book().activity.get(String(id))||[]
-export function eligible(id,through=S.end){
+export function eligible(id,through=S.end,allowPaidBill=false){
  const d=book().docs.get(String(id))
- return can()&&d&&d.day<=S.end&&d.day<=through&&d.kind!=='Expense'&&d.open>0&&!activity(id).some(x=>x.day>through||x.day>S.end)
+ return can()&&d&&d.day<=S.end&&d.day<=through&&d.kind!=='Expense'&&(d.open>0||allowPaidBill&&d.kind==='Bill'&&d.open===0&&senior())&&!activity(id).some(x=>x.day>through||x.day>S.end)
 }
 export function laterButton(id,through=S.end){
  const events=activity(id).filter(x=>x.day>through||x.day>S.end)

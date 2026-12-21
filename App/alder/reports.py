@@ -106,7 +106,7 @@ def projections(c,start,end):
                 aging[t].append([d["name"],e["ref"],d.get("issued",e["day"]),d["due"],bucket,d["currency"],remaining,carrying,e["journal"]])
             if t!="Expense":
                 credited=sum(x["data"]["original"] for x in children[e["id"]] if x["kind"] in ("Credit","Credit applied"))
-                statements.append([d["name"],t,e["day"],e["ref"],d["currency"],d["gross"],d["gross"]-remaining-credited,credited,remaining,e["journal"]])
+                statements.append([d["name"],("Opening "+t.lower()) if d.get("opening") else t,d.get("issued",e["day"]),e["ref"],d["currency"],d["gross"],d["gross"]-remaining-credited,credited,remaining,e["journal"]])
             if d.get("opening"):continue
             corrections=[x for x in children[e["id"]] if x["kind"] in ("Credit","Supplier credit")]
             if e["journal"] in reversals:
@@ -130,7 +130,7 @@ def projections(c,start,end):
         report(label,"Party|Document|Issued|Due|Age|Currency|Open|Carrying|Journal",aging[typ],
                "Open is in document currency. Carrying is in functional currency at the cutoff.")
     report("Party statements","Party|Type|Date|Document|Currency|Original|Paid|Credited|Open|Journal",statements,
-           "Document currency. Paid is allocated cash. See Supplier credits for later refunds or applications.")
+           "Document currency. Opening rows show the unpaid amount at transfer in Original. Paid is allocated cash since entry. See Supplier credits for later refunds or applications.")
     credits=[]
     for entry in events:
         if entry["kind"]!="Supplier credit":continue

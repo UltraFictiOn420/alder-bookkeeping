@@ -34,6 +34,10 @@ class Migration(Case):
         view=snapshot(c,dict(start="2026-01-01",end="2026-12-31"))
         self.assertEqual(len(view["staff"]),2)
         self.assertEqual(len(view["documents"]),3)
+        opening_rows=view["reports"]["Party statements"]["rows"]
+        self.assertEqual({(row[1],row[2],row[5]) for row in opening_rows},{
+            ("Opening invoice","2026-11-02",30000),("Opening invoice","2026-11-25",12000),
+            ("Opening bill","2026-11-24",17500)})
         for k in ["arDifference","apDifference","taxDifference","inputDifference"]:self.assertEqual(view["stats"][k],0)
         self.assertRaises(Problem,self.call,"transferCheck",name="Renamed replay")
         self.assertRaises(Problem,self.call,"transferReport",user=2,book=c.id)
