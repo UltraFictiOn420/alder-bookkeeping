@@ -1,31 +1,34 @@
 # Alder Bookkeeping 0.5.0
 
-**Windows x64 · Fictional data only · Development candidate**
+**First regular release · Windows x64 · For evaluation with fictional records**
 
-**[Download Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/artifacts/17402670600)** · [File checksum](docs/0.5.0.sha256) · [Windows checks](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851)
+Alder runs offline from a writable folder on a Windows PC or USB drive. The portable ZIP includes the launcher, Python runtime and searchable handbook. No installation is required.
 
-Sign in with a GitHub account that can read this private project. Save and extract the whole ZIP. The workflow retains this download for 90 days subject to repository settings. A separate [source snapshot](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb) remains available for rebuilding.
+**[Download Alder for Windows x64](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip)** · [All release files](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) · [Offline handbook](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-Guide-0.5.0.html) · [Checksums](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/SHA256SUMS.txt)
 
-Use the [Sage 50 Canada guide](docs/TRANSFER.md) and the [retest matrix](docs/RELEASE-CHECKLIST.md). See [build and test instructions](docs/TESTING.md). The source archive excludes Windows binaries and the bundled Python runtime.
+Sign in with a GitHub account that has access to this private repository. Choose **Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip** under **Assets**. GitHub’s source archives omit the launcher and runtime.
 
-1. Choose **Import from Sage 50** on the welcome screen or in the business switcher.
-2. Try the fictional Willow Rim Cycles transfer first. Check the accounts, amounts and outstanding items.
-3. Confirm to open a separate business. Inspect **Transfer record** on Overview, search the source rows and save a report.
-4. Open an invoice to try a credit or correct an allocation. In Banking, choose **Correct links** to review two crossed matches.
-
-The application, backups, opening schedules and exports are unencrypted. The optional Windows reader is experimental. Avoid live payroll records, customer data, real bank statements and live credentials. Preserve the original folder before converting any older ledger to format 4.
+> [!IMPORTANT]
+> Use fictional records only. The Windows launcher is unsigned. Books, documents, backups and exports are unencrypted. One backup contains all the companies in that database. Payroll, cheque printing and the experimental Sage reader still require independent validation. [Scope and limits](SECURITY.md)
 
 ## Start with a practice company
 
-1. Use the Windows ZIP linked above, or [build the portable edition from this source](docs/TESTING.md). GitHub's source archives omit the runtime and launcher binaries.
-2. Extract the **whole ZIP** into a new, writable folder on a trusted PC or USB drive. Open **Alder Portable** and double-click **Alder Books.exe**. Keep the small launcher window open.
-3. Create a local login. Choose **Practice** and select a business. On **Overview**, choose **Run payroll** to review the five employees, hours and deductions. After posting, open a pay stub, review the next shift and choose **Prepare next payday**.
-4. Use **Ctrl+K** to find records, tools and help. Press **F1** for guidance inside a form. The searchable offline handbook is included in the ZIP.
-5. Use **Save copy** for a separate backup. Sign out, close the browser tab and choose **Back up & exit**. Wait for the launcher to close, then use Windows to safely eject the drive.
+1. Extract the **whole ZIP** into a new, writable folder on a trusted PC or USB drive. Open **Alder Portable** and double-click **Alder Books.exe**. Keep the small launcher window open.
+2. Create a local login. Choose **Practice** and select a business. On **Overview**, choose **Run payroll** to review the five employees, hours and deductions. After posting, open a pay stub, review the next shift and choose **Prepare next payday**.
+3. Use **Ctrl+K** to find records, tools and help. Press **F1** for guidance inside a form.
+4. Use **Save copy** for a separate backup. Sign out, close the browser tab and choose **Back up & exit**. Wait for the launcher to close before ejecting the drive.
 
-**Keeping older books?** In the old launcher, choose **Save copy**, then **Back up & exit**. Preserve the original folder. Follow [Start Here](packaging/Start-Here.txt) before starting the new version. Versions 0.4.0 and 0.4.1 share ledger format 3. All earlier formats require conversion on a copy. [Recovery instructions](packaging/Recovery.txt)
+**Coming from an earlier version?** In the old launcher, choose **Save copy**, then **Back up & exit**. Keep the original folder intact. Follow [Start Here](packaging/Start-Here.txt) to open a verified copy in a fresh folder. Alder 0.5.0 converts earlier ledgers to format 4. Older versions cannot reopen a converted book. [Recovery instructions](packaging/Recovery.txt)
 
-**Using an earlier practice company?** Choose **Open a stocked copy**, then **Start practice**. This creates a separate book. Your earlier entries and lessons remain in the original. **Reset practice** archives a book.
+**Using an earlier practice company?** Choose **Open a stocked copy**, then **Start practice**. Your earlier entries and lessons remain in the original. **Reset practice** archives a book.
+
+## Try a Sage 50 Canada transfer
+
+1. Choose **Import from Sage 50** on the welcome screen or in the business switcher. Select **Try sample transfer** for Willow Rim Cycles in Edmonton.
+2. Check the mappings and outstanding items. The sample trial balance should show **$9,070** on each side.
+3. Confirm to open a separate business. Inspect **Transfer record** on Overview, search for **winter overhaul** and save a report.
+
+The wizard uses supported exports and opening schedules. Earlier payroll and journals are reference history. Review payroll setup separately. [Transfer instructions and limits](docs/TRANSFER.md) · [Release notes](docs/RELEASE-0.5.0.md)
 
 ## Opening a larger company
 
@@ -41,7 +44,7 @@ Each of the 15 businesses starts with six months of records, 12 posted payrolls,
 
 Enter an expense with the supplier and reference of a paid bill. Alder compares bills and expenses even if the spacing or punctuation changed. Check the date, amount and supplier, then choose **Attach receipt instead** to keep the evidence with that bill. The bank balance stays unchanged. A genuine separate purchase requires a reason. Existing duplicates still need individual review.
 
-Six accounting scenarios passed, including competing month-end changes and conflicting cheque numbers. See the [test record](docs/TESTING.md) and [remaining 1.0 requirements](docs/RELEASE-CHECKLIST.md).
+See the [Windows test results](docs/TESTING.md) and [remaining checks](docs/RELEASE-CHECKLIST.md).
 
 ## Try an Alberta company
 
@@ -73,6 +76,6 @@ The application source lives in [App](App). For a development run, use Python 3.
 python -B App/run.py --db scratch/practice.sqlite3 --port 0 --open --daily
 ~~~
 
-[Build and test instructions](docs/TESTING.md) · [Previous release checksums](SHA256SUMS.txt) · [1.0 checklist](docs/RELEASE-CHECKLIST.md) · [Source history](docs/HISTORY.md) · [Reporting a concern](SECURITY.md) · [Contributing](App/CONTRIBUTING.md)
+[Build and test instructions](docs/TESTING.md) · [Archive checksums](SHA256SUMS.txt) · [1.0 checklist](docs/RELEASE-CHECKLIST.md) · [Source history](docs/HISTORY.md) · [Reporting a concern](SECURITY.md) · [Contributing](App/CONTRIBUTING.md)
 
 Alder is licensed under [AGPL-3.0-or-later](LICENSE). See the [full licence](COPYING), [icon attribution](App/licenses/Lucide.txt) and [runtime notices](packaging/notices).

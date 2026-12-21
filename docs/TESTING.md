@@ -1,11 +1,13 @@
 # Alder 0.5.0 Windows evaluation
 
-[Portable ZIP](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/artifacts/17402670600) · [Digest](0.5.0.sha256) · [Selected test log](verification-0.5.0.txt) · [Release checks](RELEASE-CHECKLIST.md)
+[Portable ZIP](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip) · [Digest](0.5.0.sha256) · [Selected test log](verification-0.5.0.txt) · [Release checks](RELEASE-CHECKLIST.md)
 
-The Windows build ran from [this source revision](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb). The private GitHub artifacts require an authorized sign-in. Keep a local copy before the retention period ends.
+The Windows build ran from [this source revision](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb). The [GitHub release](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) carries the original tested ZIP, handbook and checksums. Sign in with an account that has access to this private repository.
 
 | Check | Observed result |
 |---|---|
+| [Release ZIP on Windows](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50721302776) | All 170 entries verified against the recorded archive hash and source layout. The Windows launcher, isolated runtime, backup, second copy and shutdown checks passed. |
+| [Extracted runtime and guide](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50721434394) | All 145 application tests passed again using the Python runtime in the downloaded ZIP. The separate handbook is the same 164,583-byte HTML file included in the ZIP. |
 | [Application suite and portable launcher](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851) | 145 tests passed. An isolated launch, Save copy, duplicate-instance prevention, a second folder and missing-book protection passed. |
 | Sage 50 Canada | A Windows-1252 text file imported and undo archived the rehearsal. A 13-file CAD practice company then balanced to $9,070 on both sides. Two checkpoints survived restart. Browser checks covered source search, opening-item labels and a downloaded report. |
 | [Accounting, payroll and paging](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851) | 17 targeted tests passed. These overlap the application suite. The cases cover every order of three remittances, split and cancelled payroll, a changing revenue answer, bank decisions and dated corrections. |
@@ -29,6 +31,15 @@ $zip = '.\Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip'
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne '0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545') { throw 'Unexpected Alder archive' }
 ~~~
 
+To check the archive against the source as well, use a clean checkout of **v0.5.0** with Python 3.12 and Node 22. Run these commands from the repository root in the same PowerShell session with `$zip` set to the downloaded file.
+
+~~~powershell
+python -B tools/manual.py
+if ($LASTEXITCODE) { throw 'Handbook generation failed' }
+python -B tools/portable.py --verify $zip
+if ($LASTEXITCODE) { throw 'Release verification failed' }
+~~~
+
 ## Rebuild and test on Windows
 
 Use 64-bit Windows CPython 3.12, the .NET Framework 64-bit C# compiler, Node 22 or later, Playwright for Node, Chrome and pypdf. Install these on the build machine only. The portable edition includes its own runtime.
@@ -45,7 +56,7 @@ python -B tools/ui-test.py $archive
 Get-FileHash -Algorithm SHA256 $archive
 ~~~
 
-The builder regenerates the handbook, validates source checksums, compiles the Windows tools, runs unit tests and exercises an unpacked copy. Null digest entries refer to generated files. Use --check-build to compare this candidate against its source and check its separate 0.5.0 digest as shown above. The --verify option is reserved for release archives recorded in SHA256SUMS.txt. Run the following on disposable copies with trusted prior ZIPs.
+The builder regenerates the handbook, validates source checksums, compiles the Windows tools, runs unit tests and exercises an unpacked copy. Null digest entries refer to generated files. Use `--check-build` to compare a local build against its sources. Build timestamps and toolchain versions can change its hash. Use `--verify` for the exact GitHub release ZIP recorded in SHA256SUMS.txt. Run the following on disposable copies with trusted prior ZIPs.
 
 ~~~powershell
 python -B App/tests/upgrade_050.py $v40 $v41 $archive
