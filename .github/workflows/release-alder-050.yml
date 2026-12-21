@@ -1,0 +1,171 @@
+name: Designate and review the Alder 0.5.0 beta
+on:
+  push:
+    branches: ['release/0.5.0']
+    paths: ['.github/workflows/release-alder-050.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  beta:
+    if: github.repository_id == '1504828718' && github.event.repository.private == true && github.ref == 'refs/heads/release/0.5.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - name: Set beta status on the existing release and verify every asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, hashlib, json, os, subprocess
+
+          def check(value, message):
+              if not value:
+                  raise SystemExit(message)
+
+          repo = 'repos/' + os.environ['GITHUB_REPOSITORY']
+          def api(route, payload=None):
+              args = ['gh', 'api', repo + route]
+              if payload is not None:
+                  args.extend(['-X','PATCH','--input','-'])
+              return json.loads(subprocess.check_output(args, input=json.dumps(payload).encode() if payload is not None else None))
+          def doc(rev):
+              reply = api('/contents/docs/RELEASE-0.5.0.md?ref=' + rev)
+              return base64.b64decode(reply['content']).decode('utf-8').strip()
+          def assets(r):
+              return {a['name']: (a['id'], a['digest'], a['size'], a['browser_download_url']) for a in r['assets']}
+
+          source = '45609dc4328cf512a557cb840469a3ec0c7dd5d3'
+          updated = '7133f4e16d8f39d01b51d6c1227bbebf238ff8a1'
+          check(api('')['id'] == 1504828718, 'Wrong repository')
+          check(api('/commits/main')['sha'] == updated, 'Unexpected change to main')
+          check(api('/commits/v0.5.0')['sha'] == source, 'The tag moved')
+          r = api('/releases/tags/v0.5.0')
+          check(r['id'] == 490665136 and not r['draft'] and r['tag_name'] == 'v0.5.0', 'Wrong release')
+          before = assets(r)
+          check(len(before) == 3 and before['Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip'][1] == 'sha256:0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545', 'Unexpected ZIP')
+          check(before['Alder-Bookkeeping-Guide-0.5.0.html'][1] == 'sha256:9879618bfcf5c89d969b23860a484b86edf4805ff38b5c92cf9a887f7a875704', 'Unexpected handbook')
+          check(before['SHA256SUMS.txt'][1] == 'sha256:e3c51ec409e7098d07a26ff3a2f62a6b6576fc3ea5f8d1aaf93affdc36d53fad', 'Unexpected manifest')
+          notes = doc(updated)
+          title = 'Alder Bookkeeping 0.5.0 BETA'
+          check('0.5.0 BETA' in notes and 'first regular' not in notes, 'Bad beta notes')
+          check(r['name'] in ('Alder Bookkeeping 0.5.0', title) and r['body'].replace(chr(13),'').strip() in (doc(source), notes), 'Release notes have changed')
+          api('/releases/490665136', {'prerelease': True, 'name': title, 'body': notes, 'make_latest':'false'})
+          after = api('/releases/tags/v0.5.0')
+          check(after['prerelease'] and not after['draft'] and after['name'] == title, 'Beta label missing')
+          check(after['body'].replace(chr(13),'').strip() == notes, 'Beta notes differ')
+          check(after['id'] == r['id'] and after['html_url'] == r['html_url'] and before == assets(after), 'Release link or files changed')
+          check(api('/commits/v0.5.0')['sha'] == source, 'The tag moved')
+          print('BETA verified', after['html_url'], after['name'], after['id'], 'prerelease:', after['prerelease'])
+          print('All three original asset IDs, links, hashes and sizes match.')
+  review:
+    if: github.repository_id == '1504828718' && github.event.repository.private == true && github.ref == 'refs/heads/release/0.5.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Review history and downloads for unintentional disclosure without logging values
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import collections, io, json, os, re, pathlib, subprocess, zipfile, tempfile
+          from pathlib import Path
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          def gh(*args):
+              return subprocess.check_output(['gh', *args], stderr=subprocess.PIPE)
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          def api(path):
+              return json.loads(gh('api', 'repos/' + repo + path))
+
+          matches = collections.defaultdict(set)
+          examples = collections.Counter()
+          counts = collections.Counter()
+          noncode = collections.Counter()
+          def flag(kind, where):
+              matches[kind].add(where)
+          def scan(data, name, group):
+              counts[group] += 1
+              where = group + '/' + name
+              if re.search(r'(?i)(^|/)(\.env($|\.)|id_rsa$|credentials\.\w+$)|\.(db|sqlite3?|sai|saj|pfx|p12|pem|key|bak|kdbx|xls[xm]?)$', name):
+                  flag('review-name', where)
+              if data.startswith(b'PK\x03\x04') and group == 'assets':
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      for member in z.infolist():
+                          if not member.is_dir() and member.file_size < 30000000:
+                              scan(z.read(member),member.filename,'package')
+              if b'\x00' in data[:6000]:
+                  noncode[Path(name).suffix] += 1
+                  return
+              if re.search(rb'-----BEGIN (?:RSA |DSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----|(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[bp]-[0-9a-zA-Z-]{20,})', data):
+                  flag('key-pattern',where)
+              if re.search(rb'(?i)(?:password|api[_-]?key|client_secret|access_token)\s*[:=]\s*["\x27][^" \x27\r\n]{14,}["\x27]', data):
+                  flag('credential-literal',where)
+              if re.search(rb'(?i)[a-z]:[\\/]+users[\\/]+(?!runner|public|default|user[\\/]|you[\\/]|administrator)[a-z0-9._-]+[\\/]',data):
+                  flag('local-user-path',where)
+              for domain in re.findall(rb'(?i)[\w.+-]+@([\w-]+(?:\.[\w-]+)*\.[a-z]{2,})\b', data):
+                  domain = domain.lower()
+                  if domain in (b'gmail.com',b'hotmail.com',b'icloud.com',b'outlook.com',b'yahoo.com',b'live.com',b'proton.me'):
+                      flag('personal-email-domain',where)
+              if group=='git' and (b'this private repository' in data or b'first regular release' in data):
+                  examples['historical private or release label'] += 1
+
+          authors=set(git('log','--all','--format=%ae%n%ce').decode().splitlines())
+          print('REVIEW commits',git('rev-list','--all','--count').decode().strip(),'non-masked author addresses',len([x for x in authors if x and not x.endswith('noreply.github.com')]))
+          objects = git('rev-list','--objects','--all').decode().splitlines()
+          blobs={entry.split(' ',1)[0]:entry.split(' ',1)[1] for entry in objects if ' ' in entry}
+          raw=subprocess.check_output(['git','cat-file','--batch-check'],input=('\n'.join(blobs)+'\n').encode())
+          for line in raw.decode().splitlines():
+              oid,kind,size=line.split(' ')
+              if kind=='blob':
+                  scan(git('cat-file','blob',oid),blobs[oid],'git')
+          for commit in git('rev-list','--all').decode().splitlines():
+              scan(git('show','-s','--format=%B',commit),commit[:8],'messages')
+          for release in api('/releases'):
+              tag=release['tag_name']
+              scan((release['body'] or '').encode(),tag,'release-notes')
+              with tempfile.TemporaryDirectory() as dst:
+                  gh('release','download',tag,'--repo',repo,'--dir',dst)
+                  for path in Path(dst).iterdir():
+                      scan(path.read_bytes(),path.name,'assets')
+                      if path.suffix=='.pdf':
+                          import shutil
+                          if shutil.which('pdftotext'):
+                              scan(subprocess.check_output(['pdftotext',str(path),'-']),path.name,'pdf-text')
+              print('REVIEW release',tag,'attachments',len(release['assets']))
+          for i in api('/issues?state=all&per_page=100'):
+              scan((i['title']+(i['body'] or '')).encode(),str(i['number']),'issues')
+              if i['comments']:
+                  for c in api('/issues/'+str(i['number'])+'/comments?per_page=100'):
+                      scan(c['body'].encode(),str(c['id']),'comments')
+          runs=api('/actions/runs?per_page=100')
+          print('REVIEW workflow count',runs['total_count'])
+          for run in runs['workflow_runs']:
+              if run['status']!='completed': continue
+              key=str(run['id'])
+              try:
+                  z=zipfile.ZipFile(io.BytesIO(gh('api','repos/'+repo+'/actions/runs/'+key+'/logs')))
+                  for f in z.namelist():
+                      if '/' not in f and f.endswith('.txt'):
+                          scan(z.read(f),key,'logs')
+                  counts['reviewed-runs']+=1
+              except Exception:
+                  counts['unavailable-runs']+=1
+          print('REVIEW totals',dict(counts))
+          print('REVIEW binary extensions',sorted(str(x) for x in noncode))
+          for k,names in matches.items():
+              visible=[re.sub('[^a-zA-Z0-9/_. -]','_',x)[:110] for x in sorted(names)[:10]]
+              print('REVIEW flagged',k,len(names),visible)
+          print('REVIEW categories flagged',len(matches))
