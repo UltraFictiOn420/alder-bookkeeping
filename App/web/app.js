@@ -1,3 +1,6 @@
+import './paper.js'
+import {correctionForm} from './correct.js'
+import {moveAction,moveSubmit} from './move.js'
 import {saveIdentity,compareIdentity} from './copies.js'
 import {pickLines} from './matching.js'
 import {chooseCompany,step} from './study.js'
@@ -130,7 +133,7 @@ function ruleView(id){
  <p class="wrap">${h(d.source)}</p>${a?note('Approved '+a.day+' · user '+a.actor):senior()?btn('approve','Review & approve','Check','primary',e.id):badge('Pending')}`)
 }
 function selectBooks(){
- modal('Your businesses',`<div class="results">${S.session.books.map(b=>btn('choose',b.name+' · '+b.country+' / '+b.currency+' · '+(b.practice?'Practice #'+b.id:b.role),b.practice?'GraduationCap':'Building2','result '+(b.id===S.id?'selected':''),b.id)).join('')}</div><footer>${btn('practice','New practice','GraduationCap','outline')}${btn('create','New business','Plus','primary')}</footer>`)
+ modal('Your businesses',`<div class="results">${S.session.books.map(b=>btn('choose',b.name+' · '+b.country+' / '+b.currency+' · '+(b.practice?'Practice #'+b.id:b.role),b.practice?'GraduationCap':'Building2','result '+(b.id===S.id?'selected':''),b.id)).join('')}</div><footer>${btn('moveStart','Import from Sage 50','Upload','outline')}${btn('practice','New practice','GraduationCap','outline')}${btn('create','New business','Plus','primary')}</footer>`)
 }
 function views(items){
  const key='report-views-'+S.session.user.id+'-'+S.id
@@ -138,6 +141,8 @@ function views(items){
  return JSON.parse(sessionStorage.getItem(key)||'[]')
 }
 async function action(a,v,el){
+ if(a.startsWith('move')&&a!=='movePayment')return moveAction(a,v,el,reload,staffAction)
+ if(['adjustTrade','movePayment','credit','useCredit','swapMatches'].includes(a))return correctionForm(a,v)
  if(a==='settle'&&!eligible(v))return laterActivity(v)
  if(chequeAction(a,v)||await craAction(a,v))return
  if(planAction(a,v)||staffAction(a,v)||commerceAction(a,v,el,issue))return
@@ -294,7 +299,14 @@ async function commit(p,notify=true){
  if(notify)toast(['import','journalImport'].includes(p.action)?p.action==='import'?result.sourceRows+' rows · '+result.added+' added · '+result.duplicates+' duplicates · '+result.excluded+' excluded':result.added+' records imported':result.signedOut?'Sign in again to continue.':'Saved successfully')
 }
 async function submit(el){
+ if(el.id.startsWith('move'))return moveSubmit(el,reload)
  const a=el.dataset.action,fields=await values(el)
+ if(a==='swapMatches'){
+  for(const [i,key] of ['first','second'].entries()){
+   const [row,line]=fields[key].split('/')
+   fields[key]=row;fields['line'+i]=line
+  }
+ }
  if(a==='reviewCutoff')return inspectClose(fields)
  if(a==='issue'&&await duplicateBill(el,fields))return
  if(a==='rateImport')return importTable(el)
@@ -320,7 +332,7 @@ async function submit(el){
   const result=await api(a,fields)
   p.action=a==='preview'?'import':'journalImport'
   confirmPanel(el,p,table(['Date','Reference','Description','#Amount','Status'],result.rows.map(r=>[r.day,h(r.ref),h(r.memo),cash(r.amount),reviewCell(r)])), a==='preview'?'Import new rows':'Post new journals')
- }else if(['journal','issue','credit','settle','reverse','transfer','postPlan','payRun','cancelRun','payroll','remit','receive','consume','asset','depreciate','borrow','repay','yearclose','advance','taxpayment'].includes(a)){
+ }else if(['journal','issue','credit','useCredit','settle','reverse','transfer','postPlan','payRun','cancelRun','payroll','remit','receive','consume','asset','depreciate','borrow','repay','yearclose','advance','taxpayment'].includes(a)){
   const {lines,revision,otherLines,eventRevision,details,summary}=await api('simulate',{command:p})
   confirmPanel(el,{...p,revision,eventRevision},payPreview(details,summary)+`<p>${h(S.data.book.name)} · ${h(S.data.book.currency)} · ${lines[0].day}</p><h3>${h(lines[0].memo)}</h3>${entriesTable(lines)}${otherLines.length?'<h3>'+h(S.session.books.find(x=>x.id==p.other).name)+'</h3>'+entriesTable(otherLines):''}${note('Confirm the accounts and amounts. Posted entries are permanent.') }`,'Post entry')
  }else await commit(p)
@@ -331,10 +343,10 @@ function confirmPanel(el,p,html,label){
  dialog.scrollTop=0
  $('#confirm button').focus()
 }
-async function run(fn){
+async function run(fn,clear=true){
  if(S.busy)return
  S.busy=true
- all('.error').forEach(x=>x.hidden=true)
+ if(clear)all('.error').forEach(x=>x.hidden=true)
  try{await fn()}catch(e){error(e)
   if(e.message.includes('period changed since review')){
    const f=$('dialog form'),a=f?.dataset.action
@@ -386,7 +398,7 @@ document.addEventListener('change',e=>run(async()=>{
   if(t.files[0].size>500000)throw new Error('Limit this import to 500 KB.')
   $('[name=csv]').value=await t.files[0].text()
  }
-}))
+},false))
 document.addEventListener('keydown',e=>{
  findKeys(e)
  if(e.key==='F1'&&S.session?.user){

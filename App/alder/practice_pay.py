@@ -48,6 +48,10 @@ def pay_row(c,i,emp,rev,p,when,events):
     if c.info["country"]=="CA":
         setup=[x for x in events if x["kind"]=="Payroll tax setup" and x["parent"]==emp
                and x["day"]<=when and x["day"][:4]==when[:4]]
+        cancelled={x["data"]["detail"] for x in events if x["kind"]=="Pay cancellation"}
+        if setup and any(e["kind"]=="Pay detail" and e["id"] not in cancelled and e["parent"]==emp and
+                         max(x["day"] for x in setup)<=e["day"]<=when and not e["data"].get("cra") for e in events):
+            setup=[]
         if setup and any(t["day"]<=when<=t["until"] for t,_ in rates.versions(events).values()):
             row.update(calc="cra",setupVersion=max(setup,key=lambda x:(x["day"],x["id"]))["id"])
         else:
@@ -122,14 +126,49 @@ def stage(c,people,start,n):
 
 def current(c,events):
     if not c.info["practice"]:return None
-    item=max((e for e in events if e["kind"]=="Practice payday"),key=lambda e:e["id"],default=None)
-    if not item:return None
-    data=item["data"]
-    cancelled={x["data"]["detail"] for x in events if x["kind"]=="Pay cancellation"}
-    paid={e["parent"] for e in events if e["kind"]=="Pay detail" and e["id"] not in cancelled
-         and e["data"]["start"]<=data["end"] and e["data"]["end"]>=data["start"]}
-    people=staff.directory(events)
-    rows=[dict(p,version=people[p["id"]]["revision"]) for p in data["staff"] if p["id"] not in paid]
+    items=sorted((e for e in events if e["kind"]=="Practice payday"),key=lambda x:x["id"])
+    if not items:return None
+    people,times,cancelled=staff.state(events)
+    active=[e for e in events if e["kind"]=="Pay detail" and e["id"] not in cancelled]
+    for item in items:
+        data=dict(item["data"])
+        a,b=data["start"],data["end"]
+        rows=[]
+        remainders=[]
+        for row in data["staff"]:
+            ident=row["id"]
+            person=people[ident]
+            periods=[x["data"] for x in active if x["parent"]==ident and x["data"]["start"]<=b and x["data"]["end"]>=a]
+            if not periods:
+                rows.append(dict(row,version=person["revision"]))
+                continue
+            gaps=[]
+            cursor=date.fromisoformat(a)
+            while cursor.isoformat()<=b:
+                day=cursor.isoformat()
+                if not any(p["start"]<=day<=p["end"] for p in periods):
+                    if not gaps or gaps[-1][1]!=(cursor-timedelta(days=1)).isoformat():gaps.append([day,day])
+                    gaps[-1][1]=day
+                cursor+=timedelta(days=1)
+            for first,last in gaps:
+                waiting=[t for t in times.values() if t["staff"]==ident and first<=t["day"]<=last and t["status"] in ("Approved","Pending")]
+                if not waiting and person["basis"]=="Hourly":continue
+                remainders.append(dict(id=ident,code=person["code"],start=first,end=last,shifts=len(waiting),
+                    hours=sum(t[k] for t in waiting for k in staff.WORK),salary=person["basis"]!="Hourly"))
+        if rows or remainders:break
+    paid={r["id"] for r in data["staff"]}-{x["id"] for x in rows+remainders}
+    data.update(unpaid=remainders,cycleStart=a,cycleEnd=b)
+    if not rows and remainders:
+        part=remainders[0]
+        ident=part["id"]
+        data.update(start=part["start"],end=part["end"],remaining=True)
+        rows=[dict(id=ident,version=people[ident]["revision"],calc="manual",employee={},employer={},
+            vacationCredit="0",sickCredit="0",note="Split training period. Verify remaining deductions manually.")]
+    # A reversal can be dated later than the original payday.
+    for cancel in (e for e in events if e["kind"]=="Pay cancellation" and e["day"]>data["day"]):
+        if any(e["id"]==cancel["data"]["detail"] and e["data"]["start"]<=data["end"] and e["data"]["end"]>=data["start"]
+               and e["parent"] in {r["id"] for r in rows} for e in events if e["kind"]=="Pay detail"):
+            data["day"]=cancel["day"]
     used={e["ref"] for e in events if e["kind"]=="Payroll"}
     ref=data["ref"]
     n=1
@@ -144,7 +183,7 @@ def current(c,events):
         except Problem as exc:
             result["problem"]=str(exc)
     else:
-        next_day=date.fromisoformat(data["end"])+timedelta(days=1)
+        next_day=date.fromisoformat(b)+timedelta(days=1)
         result.update(nextDay=next_day.isoformat(),nextEnd=period_end(next_day).isoformat())
     return result
 

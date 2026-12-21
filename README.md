@@ -1,29 +1,31 @@
-# Alder Bookkeeping
+# Alder Bookkeeping 0.5.0
 
-**Windows x64 · 0.4.1 · 20 December 2026 · Evaluation build**
+**Windows x64 · Fictional data only · Development candidate**
 
-Alder keeps your books on a local drive. Practise a month-end close, trace a payment from an invoice to a bank statement, or review an employee's pay history. The portable edition includes Python and starts in your usual browser. You can use it offline.
+Use the [Sage 50 Canada guide](docs/TRANSFER.md) and the [retest matrix](docs/RELEASE-CHECKLIST.md). See [build and test instructions](docs/TESTING.md). The source archive excludes Windows binaries and the bundled Python runtime.
 
-[Practice guide and company list](docs/PRACTICE.md) · [Accounting fixes and open work](docs/RELEASE-CHECKLIST.md) · [First use and upgrades](packaging/Start-Here.txt) · [What's changed](App/CHANGELOG.md) · [Previous 0.3.3 release](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.3.3)
+1. Choose **Import from Sage 50** on the welcome screen or in the business switcher.
+2. Try the fictional Willow Rim Cycles transfer first. Check the accounts, amounts and outstanding items.
+3. Confirm to open a separate business. Inspect **Transfer record** on Overview, search the source rows and save a report.
+4. Open an invoice to try a credit or correct an allocation. In Banking, choose **Correct links** to review two crossed matches.
 
-> [!IMPORTANT]
-> Use fictional information only. The launcher is unsigned. Ledgers, attachments and backups are unencrypted. One backup includes **every company** in the file. Payroll and cheque printing are for evaluation. See [scope and limits](App/PAYROLL.md).
+The application, backups, opening schedules and exports are unencrypted. The optional Windows reader is experimental. Avoid live payroll records, customer data, real bank statements and live credentials. Preserve the original folder before converting any older ledger to format 4.
 
 ## Start with a practice company
 
-1. Use **Alder-Bookkeeping-0.4.1-Portable-Windows-x64.zip** supplied with this update, or [build the portable edition from this source](docs/TESTING.md). GitHub's source archives omit the runtime and launcher binaries.
+1. Use **Alder-Bookkeeping-0.5.0-Portable-Windows-x64-local.zip** from a successful Windows build, or [build the portable edition from this source](docs/TESTING.md). GitHub's source archives omit the runtime and launcher binaries.
 2. Extract the **whole ZIP** into a new, writable folder on a trusted PC or USB drive. Open **Alder Portable** and double-click **Alder Books.exe**. Keep the small launcher window open.
 3. Create a local login. Choose **Practice** and select a business. On **Overview**, choose **Run payroll** to review the five employees, hours and deductions. After posting, open a pay stub, review the next shift and choose **Prepare next payday**.
-4. Use **Ctrl+K** to find records, tools and help. Press **F1** for guidance inside a form. The searchable [offline handbook](docs/Alder-Bookkeeping-Guide-0.4.1.html) is included in the ZIP.
+4. Use **Ctrl+K** to find records, tools and help. Press **F1** for guidance inside a form. The searchable offline handbook is included in the ZIP.
 5. Use **Save copy** for a separate backup. Sign out, close the browser tab and choose **Back up & exit**. Wait for the launcher to close, then use Windows to safely eject the drive.
 
-**Keeping older books?** In the old launcher, choose **Save copy**, then **Back up & exit**. Preserve the original folder. Follow [Start Here](packaging/Start-Here.txt) before starting the new version. Versions 0.4.0 and 0.4.1 share ledger format 3. A copy from 0.3.3 or earlier needs a format upgrade. [Recovery instructions](packaging/Recovery.txt)
+**Keeping older books?** In the old launcher, choose **Save copy**, then **Back up & exit**. Preserve the original folder. Follow [Start Here](packaging/Start-Here.txt) before starting the new version. Versions 0.4.0 and 0.4.1 share ledger format 3. All earlier formats require conversion on a copy. [Recovery instructions](packaging/Recovery.txt)
 
 **Using an earlier practice company?** Choose **Open a stocked copy**, then **Start practice**. This creates a separate book. Your earlier entries and lessons remain in the original. **Reset practice** archives a book.
 
 ## What's ready on day one
 
-Each of the 15 businesses starts with six months of records, 12 posted payrolls, 52 pay statements, 10 customers, 8 suppliers, 42 invoices, 29 bills and 23 supporting PDFs. Explore 20 tasks and 14 editable examples in the [Practice centre](docs/PRACTICE.md). Record a customer payment, turn a quote into an invoice or resolve the previous month's bank discrepancy.
+Each of the 15 businesses starts with six months of records, 12 posted payrolls, 52 pay statements, 10 customers, 8 suppliers, 42 invoices, 29 bills and 23 supporting PDFs. Explore 21 tasks and 14 editable examples in the [Practice centre](docs/PRACTICE.md). Record a customer payment, turn a quote into an invoice or resolve the previous month's bank discrepancy.
 
 ![Five employees at Juniper Design Co. with hours, deductions and take-home pay for the first half of December](docs/practice-payroll.png)
 

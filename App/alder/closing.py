@@ -78,18 +78,38 @@ def combine(c,p):
     return dict(rows=items,pairs=len(a),name=other.info["name"],eliminated=eliminate)
 
 
+def tax_history(c,cutoff="9999-12-31"):
+    owed=credit=0
+    for when,pay,rec in c.db.execute("""SELECT j.day,
+            sum(CASE WHEN l.code='2100' THEN -l.amount ELSE 0 END),
+            sum(CASE WHEN l.code='1300' THEN l.amount ELSE 0 END)
+            FROM lines l JOIN journals j ON j.id=l.journal AND j.book=l.book
+            WHERE l.book=? AND l.code IN ('2100','1300') AND j.sealed=1 AND j.day<=?
+            GROUP BY j.day ORDER BY j.day""",(c.id,cutoff)):
+        owed+=pay
+        credit+=rec
+        yield when,owed,credit if c.info["country"]=="CA" else 0
+
+
 def tax_settlement(c,p):
+    from .core import decimal_text
     c.allow("Owner","Reviewer")
     when=day(p.get("day"))
     ref=field(p,"ref",60)
-    amount=money(p.get("amount"))
-    bank=c.account(p.get("bank"),controls=["bank"])
+    amount=money(p.get("amount"),zero=True)
     recovery=money(p.get("recovery","0"),zero=True)
+    require(amount+recovery>0,"Enter cash paid or input tax applied.")
     require(not recovery or c.info["country"]=="CA","This jurisdiction has no Canadian input tax control.")
-    balances=trial(c,when)
-    require(amount+recovery<=-balances["2100"] and recovery<=balances["1300"],
-            "Check the tax payable, eligible recoverable amount and remittance date.")
-    lines=[("2100",amount+recovery),(bank,-amount)]
+    limits=[(when,0,0)]
+    for d,owed,credit in tax_history(c):
+        if d<=when:limits[0]=(when,owed,credit)
+        else:limits.append((d,owed,credit))
+    for d,owed,credit in limits:
+        require(amount+recovery<=owed and (not recovery or recovery<=credit),
+            f"Tax already used or unavailable on {d}. Payable {decimal_text(owed)}, recoverable {decimal_text(credit)}. Check later remittances.")
+    lines=[("2100",amount+recovery)]
+    if amount:
+        lines.append((c.account(p.get("bank"),controls=["bank"]),-amount))
     if recovery:
         lines.append(("1300",-recovery))
     j=c.post(when,ref+" · "+field(p,"memo"),"Tax remittance",lines)
@@ -147,6 +167,11 @@ def readiness(c,cutoff,mode="review"):
     from .safety import close_details,bind
     result.update(close_details(c,events,cutoff,access,mode))
     result["blocked"]=bool(result["blocked"] or result["charges"] or result["deficitCount"] or result["plans"] or result["duplicates"] or result["priorYear"])
+    history=list(tax_history(c,cutoff))
+    paid={e["day"] for e in events if e["kind"]=="Tax remittance" and e["day"]<=cutoff}
+    result["taxAlerts"]=[dict(day=d,payable=a,recovery=b) for d,a,b in history
+            if (d in paid or d==history[-1][0]) and (a<0 or b<0)]
+    result["blocked"]=bool(result["blocked"] or result["taxAlerts"])
     bind(c,result,events,mode)
     return result
 
@@ -161,4 +186,5 @@ def require_ready(c,cutoff,p):
         if check["bankCount"]:
             issues.append(f'{check["bankCount"]} unmatched statement row(s) in Banking')
         require(not issues,"Cannot close through "+cutoff+". Resolve "+" and ".join(issues)+" first.",409)
+    require(not check["taxAlerts"],"Tax controls show an excess payment or recovery. Review Tax controls before closing.",409)
     sign(c,check,p)

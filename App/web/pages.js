@@ -75,7 +75,7 @@ function reports(){
  (S.report==='General ledger'?`<select id="ledgerFilter" aria-label="Filter account">${opts([['','All accounts'],...acList(()=>true)],S.account)}</select>`:'')+
  panel(S.report,`<div class="printhead">${h(S.data.book.name)} · ${h(subt())}</div>
  ${r.note?`<p class="caption">${h(r.note)}</p>`:''}${S.query?note('Filtered view. Any totals shown are for the entire report.'):''}
- ${rows?`<div class="scroll"><table class="report"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`:empty('No matching balances or transactions.')}`,badge(S.data.book.currency))
+ ${rows?`<div class="scroll"><table class="report"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`:S.report==='Canadian deductions'&&S.data.payday&&S.data.book.region==='QC'?note('This company uses a manual training register.')+btn('report','Employee pay breakdown','','link','Employee pay breakdown'):empty('No matching balances or transactions.')}`,badge(S.data.book.currency))
 }
 import {bankChoices} from './matching.js'
 function banking(){
@@ -95,7 +95,7 @@ function banking(){
  const opening=last?.data.ending||0
  return heading('Banking','Reconcile signed statement movements to posted ledger lines.',btn('go','Cheques','Printer','outline','Cheques')+goReport('Bank reconciliation')+add('transfer','Transfer / card payment')+add('import','Import CSV'))+
  toolbar(`<select id="bank" aria-label="Bank account">${opts(list.map(([code,label])=>[code,label+' · '+pendingBank.filter(x=>x.bank===code).length+' pending']),k)}</select>`,`<b>Ledger &nbsp; ${cash(data.balances[k])}</b>`)+
- toolbar(goReport('Bank to books'),goReport('Outstanding bank items'))+bankIssues(k)+
+ toolbar(goReport('Bank to books'),goReport('Outstanding bank items')+(senior()&&last?btn('swapMatches','Correct links','Link','outline small',k):''))+bankIssues(k)+
  panel(recover?'Recover a locked statement':'Statement matching',`<form data-action="${recover?'recoverBank':'reconcile'}" data-key="${crypto.randomUUID()}">${hidden('bank',k)}
  <p class="caption">Opening balance ${cash(opening)} ${last?' · Last statement '+date(last.day,true):' · Include any opening entry on the first statement.'} Verify every proposed match.</p>
  ${table(['Date','Description','#Amount','Matching ledger line'],rows.map(x=>{

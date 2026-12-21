@@ -98,22 +98,23 @@ def init(path):
     db = db_open(path)
     try:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, 3):
+        if version not in (0, 1, 2, 3, 4):
             raise Problem("Unknown database version. Use the matching Alder release.")
-        if version == 3:
+        if version == 4:
+            require(db.execute("SELECT minimum FROM reader_floor WHERE id=1").fetchone()[0]=="0.5.0","Use a matching or newer Alder reader.")
             return
         if version:
             from run import copy_checked
             import secrets
             old = Path(path)
-            backup = old.with_name("Before-Alder-040-"+secrets.token_hex(5)+".sqlite3")
+            backup = old.with_name("Before-Alder-050-"+secrets.token_hex(5)+".sqlite3")
             copy_checked(old, backup, legacy=True)
         else:
             require(not db.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone(),
                     "This is not an empty or recognized Alder ledger. Restore a verified copy.")
         # Upgrade all pending versions together. A failure leaves the previous format intact.
         scripts = []
-        for num in range(version+1, 4):
+        for num in range(version+1, 5):
             sql = Path(__file__).with_name("migrations").joinpath(f"{num:03}.sql").read_text(encoding="utf8")
             first = sql.index("BEGIN IMMEDIATE;") + len("BEGIN IMMEDIATE;")
             scripts.append(sql[first:sql.rindex("COMMIT;")])
@@ -154,7 +155,7 @@ def chart(country):
     tax = "GST/HST & provincial tax" if country == "CA" else "Sales & use tax"
     return [
         ("1000", bank, "Asset", "bank"), ("1010", "Cash on hand", "Asset", "bank"),
-        ("1100", "Accounts receivable", "Asset", "ar"), ("1150", "Due from related companies", "Asset", "group"), ("1200", "Inventory", "Asset", "stock"),
+        ("1100", "Accounts receivable", "Asset", "ar"), ("1150", "Due from related companies", "Asset", "group"), ("1160","Supplier credits receivable","Asset","suppliercredit"), ("1200", "Inventory", "Asset", "stock"),
         ("1300", "Input tax recoverable" if country == "CA" else "Other receivables", "Asset", "input" if country=="CA" else ""),
         ("1400", "Prepaid expenses", "Asset", ""), ("1500", "Equipment", "Asset", "asset"),
         ("1590", "Accumulated depreciation", "Asset", "asset"),
@@ -242,7 +243,7 @@ class Book:
         require(self.db.in_transaction, "A write transaction is required.")
         require(day(when) > self.info["locked"], "This period is locked. Choose an open posting date.")
         # A generated close has at most one line per account, including retained earnings.
-        maximum=len(self.accounts) if kind=="Closing" else 121 if kind=="Payroll" else 100
+        maximum=len(self.accounts) if kind in ("Closing","Transfer opening") else 121 if kind=="Payroll" else 100
         require(len(lines)<=maximum, f"This journal exceeds the limit of {maximum} lines.")
         require(2<=len(lines) and len({x[0] for x in lines})>1,"Use at least two different accounts.")
         require(sum(x[1] for x in lines) == 0, "Debits must equal credits. Correct the difference before posting.")

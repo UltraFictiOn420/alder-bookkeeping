@@ -75,7 +75,7 @@ function contactView(id){
  const balances=new Map()
  for(const e of docs){
   if(e.kind==='Expense')continue
-  const paid=totals(S.data.events.filter(y=>y.parent===e.id&&['Payment','Credit'].includes(y.kind)),y=>y.data.original)
+  const paid=totals(S.data.events.filter(y=>y.parent===e.id&&['Payment','Credit','Move in','Move out','Credit applied'].includes(y.kind)),y=>y.data.original)
   balances.set(e.data.currency,(balances.get(e.data.currency)||0n)+BigInt(e.data.gross)-paid)
  }
  modal(x.ref,`<div class="spread">${badge(x.kind)}<b>${[...balances].map(([k,n])=>'Open '+cash(n,k)+' '+k).join(' · ')}</b></div>${sourceContact(info)}
@@ -115,7 +115,7 @@ export function statementView(id){
  const x=eventBy(id),d=current(x).data
  const documents=S.data.events.filter(e=>e.parent==id&&['Invoice','Bill'].includes(e.kind)&&e.day<=S.end)
  const links=new Map(documents.map(e=>[e.id,e]))
- const transactions=S.data.events.filter(e=>e.day<=S.end&&(links.has(e.id)||links.has(e.parent)&&['Payment','Credit'].includes(e.kind)))
+ const transactions=S.data.events.filter(e=>e.day<=S.end&&(links.has(e.id)||links.has(e.parent)&&['Payment','Credit','Move in','Move out','Credit applied'].includes(e.kind)))
  const currencies=[...new Set(documents.map(e=>e.data.currency))].sort()
  const sections=currencies.map(code=>{
   let balance=0n,opening=0n
@@ -133,4 +133,3 @@ export function statementView(id){
  }).join('')
  modal(x.kind+' statement · '+x.ref,`<div class="paper"><h2>${h(S.data.book.name)}</h2><p>${h(x.ref)}<br>${h(d.address)}</p><p>${date(S.start,true)} – ${date(S.end,true)}</p>${sections||empty('No invoices or bills for this contact through the selected end date.')}</div><footer>${btn('statementPeriod','Change period','CalendarDays','outline',id)+btn('contactView','Contact','','outline',id)+btn('print','Print / PDF','Printer','primary')}</footer>`,true)
 }
-

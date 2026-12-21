@@ -172,7 +172,7 @@ class PhaseA(Case):
                 self.assertEqual(db.execute("pragma user_version").fetchone()[0],1)
                 self.assertFalse(db.execute("SELECT name FROM sqlite_master WHERE name='origin'").fetchone())
                 verify(db,legacy=True)
-            self.assertEqual(len(list(Path(tmp).glob("Before-Alder-040-*.sqlite3"))),1)
+            self.assertEqual(len(list(Path(tmp).glob("Before-Alder-050-*.sqlite3"))),1)
 
     def test_A06_same_purchase_one_receipt_and_one_cost(self):
         bill,base=self.paid_bill()

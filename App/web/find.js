@@ -54,6 +54,7 @@ function clean(s){
 function build(){
  const items=[],D=S.data,lookup=new Map(D.events.map(x=>[x.id,x])),accounts=new Map(D.accounts.map(x=>[x.code,x.name])),people=new Map(D.staff.map(p=>[p.id,p]))
  const put=(cat,label,desc,a,v,extra='',bonus=0)=>items.push({cat,label,desc,a,v,head:clean(label),body:clean([cat,label,desc,extra].join(' ')),bonus})
+ if(D.transferred&&owner())put('Go to','Transfer record','Search original records and compare opening totals','moveReport','','Sage Simply Accounting undo migration imported history',12)
  for(const [page,keys] of pages)put('Go to',page,'Open workspace','go',page,keys,5)
  for(const [where,tab] of [['Accounting','Drafts & recurring'],['Accounting','Chart of accounts'],['Accounting','Audit trail'],['Employees','Timesheets'],['Employees','Personnel files'],['Employees','Leave balances'],['Payroll','Pay stubs'],['Payroll','Remittances'],['Payroll','Time approval']]){
   if(where==='Accounting'||D.staffAccess)put('Go to',tab,where,'section',where+'/'+tab,'',6)

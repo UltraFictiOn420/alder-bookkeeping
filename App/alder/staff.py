@@ -9,7 +9,7 @@ from .core import (choice, number, require, day, field, money, rounded, REGIONS,
 from . import canada,payterms,leave
 from .operations import DEDUCTIONS, EMPLOYER, payroll_parts
 
-PRIVATE={"Practice payday","Time correction","Payroll clearance","Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
+PRIVATE={"Transfer linked","Transfer employee","Practice payday","Time correction","Payroll clearance","Payroll cheque","Payroll cheque action","Payroll tax setup","Employee","Employment change","Staff grant","Time record","Time decision","Time withdrawal","Leave change",
          "Pay detail","Pay cancellation","Personnel file","Employee memo"}
 ACTIONS={"correctTime","advanceLeave","recoverTime","taxSetup","employee","staffGrant","hours","timeDecision","withdrawTime","leave","staffNote","payRun","cancelRun"}
 CYCLE={"Weekly":52,"Biweekly":26,"Twice monthly":24,"Monthly":12}
@@ -111,7 +111,12 @@ def create_or_update(c,p):
         info["change"]=field(p,"change",140)
         return c.event("Employment change",today(),info,parent=ident)
     info.update(openingVacation=qty(p,"openingVacation"),openingSick=qty(p,"openingSick"))
-    return c.event("Employee",today(),info,ref=code)
+    eid=c.event("Employee",today(),info,ref=code)
+    if p.get("fromTransfer"):
+        c.allow("Owner")
+        item=c.get(p["fromTransfer"],"Transfer employee")
+        c.event("Transfer linked",today(),dict(employee=eid),ref=str(item["id"]),parent=item["id"])
+    return eid
 
 
 def state(events,cutoff=None):
@@ -200,8 +205,11 @@ def record(c,p):
     d={k:qty(p,k) for k in WORK}
     require(0<sum(d.values())<=2400,"Daily hours must be above zero and no more than 24.")
     _,hours,cancelled=state(c.events())
-    require(not any(t["staff"]==ident and t["day"]==when and t["status"]!="Rejected" for t in hours.values()),
-            "A time record already exists for that date. Reject the pending record first.")
+    same=[t for t in hours.values() if t["staff"]==ident and t["day"]==when and t["status"]!="Rejected"]
+    tag=field(p,"tag",60,True)
+    require(not same or tag and all(t["tag"] and tag.casefold()!=t["tag"].casefold() for t in same),
+            "A time record already exists for that date. Use a different project tag on each shift.")
+    require(sum(d.values())+sum(t[k] for t in same for k in WORK)<=2400,"Combined daily hours cannot exceed 24.")
     require(not any(x["id"] not in cancelled and x["data"]["start"]<=when<=x["data"]["end"]
                     for x in c.events("Pay detail",ident)),"A posted pay period covers this date.")
     d.update(tag=field(p,"tag",60,True),note=field(p,"note",220,True))
@@ -275,7 +283,20 @@ def prepare_run(c,p):
         config=canada.configuration(events,ident,when) if auto else None
         if auto:
             require(number(row.get("setupVersion"))==config["id"],"A tax setup changed. Reopen payroll.")
+        earlier=[x["data"] for x in events if x["kind"]=="Pay detail" and x["parent"]==ident and x["id"] not in cancelled
+                 and x["data"]["end"]<start and not payterms.normal(person["cycle"],x["data"]["start"],x["data"]["end"])
+                 and payterms.normal(person["cycle"],x["data"]["start"],end)]
+        if earlier:
+            previous={k:sum(d[k] for d in earlier) for k in ACCRUAL}
+            if any(previous.values()) and row.get("leavePolicy")!="perRun":
+                for k in ACCRUAL:
+                    remaining=max(0,person[k]-previous[k])
+                    require(k not in row or qty(row,k)<=remaining,
+                            "This cycle already earned "+decimal_text(previous["vacationCredit"])+" vacation and "+decimal_text(previous["sickCredit"])+" sick hours. Reduce credits or confirm per-run accrual.")
+                    row={**row,k:row.get(k,decimal_text(remaining))}
         d=earnings(person,period,row,c.info["country"],terms,config["data"]["periods"] if auto else None)
+        if earlier:
+            d.update(priorCycleCredits=previous,leavePolicy="perRun" if row.get("leavePolicy")=="perRun" else "cycle")
         if auto:
             canada.calculate(c,events,person,when,row,d,config,cancelled)
         else:
@@ -329,16 +350,22 @@ def cancel_run(c,p):
     from .cheques import require_voided
     require_voided(c,e["journal"])
     when=day(p.get("day"))
-    require(when>=e["day"] and e["data"].get("count") and not e["data"].get("voidOf"),
-            "Only an original employee run can be reversed on or after the pay date.")
-    require(not any(x["id"]>e["id"] and x["kind"] in ("Remittance","Payroll") for x in c.events()),
-            "Reverse only the latest run before any remittance. Review later activity.")
+    events=c.events()
+    voided={x["data"].get("voidOf") for x in events if x["kind"]=="Payroll"}
+    reason=field(p,"reason",180)
+    require(when>=e["day"] and not e["data"].get("voidOf") and e["id"] not in voided,
+            "Choose an active original payroll and a reversal date on or after payday.")
+    require(not any(x["kind"]=="Remittance" and (x["id"]>e["id"] or x["day"]>=e["day"]) for x in events),
+            "This payroll may have been remitted. Review remittances before correction.")
+    require(not any(x["id"]>e["id"] and x["kind"]=="Payroll" and
+        (x["data"].get("voidOf") and x["day"]>when or not x["data"].get("voidOf") and x["id"] not in voided) for x in events),
+        "Reverse only the latest active run first. Use a date on or after later reversals.")
     require(not rows(c.db,"SELECT 1 FROM matches m JOIN lines l ON l.id=m.line WHERE l.journal=?",e["journal"]),
             "This payroll is reconciled. Review the bank statement first.")
     original=rows(c.db,"SELECT code,amount,tag FROM lines WHERE book=? AND journal=?",c.id,e["journal"])
     ref=field(p,"ref",60)
     j=c.post(when,ref+" · Reverse employee payroll","Payroll",[(x["code"],-x["amount"],x["tag"]) for x in original],reversal=e["journal"])
-    summary=dict(e["data"],voidOf=e["id"],name="Payroll reversal")
+    summary=dict(e["data"],voidOf=e["id"],name="Payroll reversal",reason=reason)
     for k in ("gross","extra","net","withheld"):
         summary[k]=-summary[k]
     for k in ("employee","employer"):

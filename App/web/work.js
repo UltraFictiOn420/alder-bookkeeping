@@ -104,15 +104,16 @@ export function reviewCell(r){
  if(!r.conflict)return r.possible?badge('Review · '+r.possible+' similar','gold'):badge('New','green')
  return `<div class="refConflict">${badge(r.similar?'Also seen as '+r.similar:'Reused reference','gold')}
  <b>Compare with ${r.priorCount>4?'the last 4 of '+r.priorCount:'earlier rows'}</b>
- ${r.prior.map(x=>`<small>${h(x.day)} · ${cash(x.amount)}<br>${h(x.memo)}</small>`).join('')}
- <select aria-label="Decision for ${h(r.ref)}" data-conflict="${h(r.review)}"><option value="">Choose after review</option><option value="skip">Skip incoming row</option><option value="keep">Keep as separate row</option></select></div>`
+ ${r.prior.map(x=>`<small>${h(x.ref)} · ${x.sourceLine?"file row "+x.sourceLine:"saved"} · ${h(x.day)} · ${cash(x.amount)}<br>${h(x.memo)}</small>`).join('')}
+ <select aria-label="Decision for ${h(r.ref)}" data-conflict="${h(r.review)}"><option value="">Choose after review</option><option value="skip">Skip incoming row</option><option value="keep">Keep as separate row</option></select><input aria-label="Reason for row ${r.sourceLine}" placeholder="Optional review note" maxlength="180" data-reason></div>`
 }
 export function decisions(p){
  if(p.action==='import'){
-  p.decisions={}
+  p.decisions={};p.reasons={}
   for(const el of all('[data-conflict]')){
    if(!el.value){el.focus();throw Error('Choose how to handle each reused reference before importing.')}
    p.decisions[el.dataset.conflict]=el.value
+   p.reasons[el.dataset.conflict]=el.nextElementSibling.value
   }
  }
  return p

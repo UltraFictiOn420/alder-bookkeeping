@@ -131,7 +131,9 @@ class Release(Case):
             self.do("journal",**dict(OPEN,memo="Deposit "+str(n)))
         lines=[x for x in ledger(self.c) if x["code"]=="1000"]
         for group in (range(500),range(500,501)):
-            self.do("import",bank="1000",csv=HEADER+"".join(f"2025-03-01,Deposit,1000,R{n}\n" for n in group))
+            from alder.banking import preview
+            packet=dict(bank="1000",csv=HEADER+"".join(f"2025-03-01,Deposit,1000,R{n}\n" for n in group))
+            self.do("import",**packet,decisions={x["review"]:"keep" for x in preview(self.c,packet) if x["conflict"]})
         pairs=[dict(line=x["id"],row=r["id"]) for x,r in zip(lines,self.c.events("Bank row"))]
         self.do("reconcile",bank="1000",pairs=pairs,day="2025-03-31",ending="501000")
         self.assertEqual(len(snapshot(self.c,DATES)["matches"]),501)

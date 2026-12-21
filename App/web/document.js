@@ -6,7 +6,7 @@ export function documentView(key){
  const external=e.kind==='Invoice'&&internal!=='1',expense=e.kind==='Expense'
  const cutoff=current==='1'?iso():S.end
  const through=cutoff<e.day?e.day:cutoff
- const allRelated=S.data.events.filter(x=>x.parent==id&&['Payment','Credit'].includes(x.kind))
+ const allRelated=S.data.events.filter(x=>x.parent==id&&['Payment','Credit','Move in','Move out','Credit applied'].includes(x.kind))
  const related=allRelated.filter(x=>x.day<=through).sort((a,b)=>a.day.localeCompare(b.day)||a.id-b.id)
  const open=expense?0n:BigInt(d.gross)-totals(related,x=>x.data.original)
  const cur=x=>cash(x,d.currency),title=e.kind+' '+e.ref
@@ -40,6 +40,6 @@ export function documentView(key){
  ${original?'<p>Separate purchase from '+docLink(original)+' · '+h(decision.reason)+'</p>':''}
  ${linked.map(x=>'<p>Reviewed separately · '+docLink(x)+' · '+h(x.data.distinctPurchase.reason)+'</p>').join('')}</section>`:''}
  ${can()&&!sameBalance&&open>0n?'<div class="noPrint">'+note('Check later activity and select the latest report date before recording a payment.')+'</div>':''}
- <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&sameBalance&&open>0n&&!allRelated.length?btn('credit','Full credit','','outline',id):''}
- ${laterButton(id,through)}${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
+ <footer>${['Expense','Bill'].includes(e.kind)?btn('go','Cheques','Printer','outline','Cheques'):''}${d.order?btn('orderView','Source order','','outline',d.order):''}${btn('print','Print / PDF','Printer','outline')}${can()&&sameBalance&&!d.opening&&!expense&&(open>0n||e.kind==='Bill'&&senior())?btn('credit',open>0n?'Credit note':'Supplier credit','','outline',id):''}
+ ${senior()&&!expense?btn('adjustTrade','Correct allocation','','outline',id):''}${laterButton(id,through)}${can()&&open>0n&&sameBalance?btn('settle',e.kind==='Invoice'?'Receive payment':'Record payment','Plus','primary',id):''}</footer>`,true)
 }

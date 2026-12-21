@@ -112,6 +112,9 @@ def dispatch(db, uid, p):
         if action=="issue" and "workId" in p:
             unfinished.finish(c,p,p.get("kind"))
         result = trade(c,p)
+    elif action in ("movePayment","swapMatches","useCredit"):
+        from .corrections import move,swap,dispose
+        result={"movePayment":move,"swapMatches":swap,"useCredit":dispose}[action](c,p)
     elif action=="journalImport":
         from .imports import batch
         result=batch(c,p)
@@ -152,7 +155,8 @@ def ledger(c, end="9999-12-31"):
 
 def trial(c,end="9999-12-31"):
     totals = {k:0 for k in c.accounts}
-    for line in ledger(c,end):
-        totals[line["code"]] += line["amount"]
+    for code,total in c.db.execute("""SELECT l.code,sum(l.amount) FROM lines l JOIN journals j
+            ON j.id=l.journal AND j.book=l.book WHERE l.book=? AND j.sealed=1 AND j.day<=? GROUP BY l.code""",(c.id,end)):
+        totals[code]=total
     require(sum(totals.values())==0, "Ledger control failed. Stop and verify the backup.",500)
     return totals

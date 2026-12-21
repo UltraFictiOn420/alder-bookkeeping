@@ -12,7 +12,9 @@ from alder.core import db_open, init, require, Problem, digest
 
 
 def verify(db, legacy=False):
-    require(db.execute("PRAGMA user_version").fetchone()[0] in ((1,2,3) if legacy else (3,)),"Unsupported schema. Use the matching release.")
+    require(db.execute("PRAGMA user_version").fetchone()[0] in ((1,2,3,4) if legacy else (4,)),"Unsupported schema. Use the matching release.")
+    if db.execute("PRAGMA user_version").fetchone()[0]==4:
+        require(db.execute("SELECT minimum FROM reader_floor WHERE id=1").fetchone()[0]=="0.5.0","Use the indicated minimum Alder reader.")
     require(db.execute("PRAGMA integrity_check").fetchone()[0]=="ok","SQLite integrity failed.")
     require(not db.execute("PRAGMA foreign_key_check").fetchall(),"A relationship is broken.")
     require(not db.execute("""SELECT j.id FROM journals j LEFT JOIN lines l ON l.journal=j.id GROUP BY j.id

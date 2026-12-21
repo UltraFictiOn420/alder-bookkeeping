@@ -132,8 +132,10 @@ class Safeguards(Case):
     def test_import_receipt_references(self):
         from alder.banking import preview
         data="date,description,amount,reference\n2025-03-31,Coffee,-4,POS"
-        x=self.do("import",bank="1000",csv=data+"\n2025-03-31,Coffee,-4,POS")
-        self.assertEqual((x["sourceRows"],x["added"],x["duplicates"],x["skipped"]),(2,1,1,1))
+        contents=dict(bank="1000",csv=data+"\n2025-03-31,Coffee,-4,POS")
+        self.assertRaises(Problem,self.do,"import",**contents)
+        x=self.do("import",**contents,decisions={preview(self.c,contents)[1]["review"]:"skip"})
+        self.assertEqual((x["sourceRows"],x["added"],x["excluded"],x["skipped"]),(2,1,1,1))
         opts=dict(bank="1000",csv=data+"-2")
         self.assertRaises(Problem,self.do,"import",**opts)
         r=preview(self.c,opts)[0]

@@ -75,7 +75,7 @@ export function form(action,title,fields,submit='Save',wide=false,after=''){
 export const full=html=>`<div class="full">${html}</div>`
 export const hidden=(key,val)=>`<input type="hidden" name="${key}" value="${h(val)}">`
 export const heading=(title,text,actions='')=>`<div class="title"><div><h1>${h(title)}</h1><p>${h(text)}</p></div><div class="row">${actions}</div></div>`
-export const center=()=>`<div class="intro"><div class="eyebrow">START HERE</div><h1>Choose your workspace</h1><p>Practise with fictional records or set up your own empty ledger.</p></div>${cards([['practice','Practice company','Explore a complete sample ledger, take lessons and start over whenever you like.','GraduationCap'],['create','New business','Choose your region, currency and fiscal year. Each client has separate books.','Building2']])}`
+export const center=()=>`<div class="intro"><div class="eyebrow">START HERE</div><h1>Choose your workspace</h1><p>Practise with fictional records or set up your own empty ledger.</p></div>${cards([['practice','Practice company','Explore a complete sample ledger, take lessons and start over whenever you like.','GraduationCap'],['moveStart','Import from Sage 50','Transfer Simply Accounting records into separate books or try an Alberta example.','Upload'],['create','New business','Choose your region, currency and fiscal year. Each client has separate books.','Building2']])}`
 export const userMenu=()=>`<div class="user"><span class="avatar">${h(S.session.user.name.slice(0,2).toUpperCase())}</span><div><b>${h(S.session.user.name)}</b><small>${h(S.data?.book.role||'Local account')}</small></div>${square('logout','LogOut','Sign out')}</div>`
 export function pickRange(mode){
  const d=new Date(),year=d.getFullYear(),m=d.getMonth(),fiscal=Number(S.data?.book.config.fiscal||1)-1
@@ -83,4 +83,3 @@ export function pickRange(mode){
  S.start=iso(mode==='month'?new Date(year,m,1):mode==='year'?new Date(year-(m<fiscal?1:0),fiscal,1):mode==='quarter'?new Date(year,m-m%3,1):new Date(year,m-5,1))
  S.range=mode
 }
-

@@ -236,7 +236,8 @@ def progress(c,events):
     end=d["end"]
     balances=trial(c,end)
     lines=ledger(c,end)
-    matches={r["line"]:r["bankrow"] for r in rows(c.db,"SELECT line,bankrow FROM matches WHERE book=?",c.id)}
+    from .corrections import matches as current_matches
+    matches={r["line"]:r["bankrow"] for r in current_matches(c)}
     byid={x["id"]:x for x in events}
     late=[x for x in events if x["kind"]=="Payment" and x["parent"]==d["invoice"] and x["day"]<=end]
     paid=open_item(byid[d["invoice"]],late)[0]==0
@@ -249,8 +250,8 @@ def progress(c,events):
     original=not any(l["reversal"]==d["source"] for l in lines)
     checks=[original and any(l["reversal"]==d["duplicate"] for l in lines),paid,posted,ok and matched,
             balances["1000"]==d["target"] and balances["1100"]==0 and -balances["2000"]==d["ap"] and open_item(byid[d["bill"]],[x for x in events if x["day"]<=end])[0]==d["ap"]]
-    return dict(d,challenge=challenge(events,d)[0],checks=checks,passed=all(checks),cash=balances["1000"],actualAP=-balances["2000"],actualAR=balances["1100"])
-def challenge(events,d):
+    return dict(d,challenge=challenge(events,d,c)[0],checks=checks,passed=all(checks),cash=balances["1000"],actualAP=-balances["2000"],actualAR=balances["1100"])
+def challenge(events,d,c=None):
     sector=d["sector"]
     reference=d["tag"]
     lines=[x for x in events if d["through"]<=x["day"]<=d["end"]]
@@ -287,8 +288,13 @@ def challenge(events,d):
         question="How much revenue did the strongest of the six months earn?"
         hint="Compare Revenue across the six rows of Monthly results. Use the highest dollar amount."
         report="Monthly results"
-        result=max(sum(e["data"]["net"] for e in lines if e["kind"]=="Invoice" and e["day"][:7]==m)
-                   for m in {e["day"][:7] for e in lines})
+        if c is None:
+            # For callers with only an original fixture. Live scoring always supplies the ledger.
+            result=max(sum(e["data"]["net"] for e in lines if e["kind"]=="Invoice" and e["day"][:7]==m)
+                       for m in {e["day"][:7] for e in lines})
+        else:
+            from .reports import projections
+            result=max(row[1] for row in projections(c,d["through"],d["end"])["reports"][report]["rows"])
     elif sector=="Freight & logistics":
         title="The new driver’s first pay"
         question="What was Joanne Ellis’s gross pay on her first pay statement?"
@@ -304,7 +310,7 @@ def challenge(events,d):
         result=next(p["vacationBalance"] for p in state(events,d["end"])[0].values() if p["code"]=="PR-103")
     attempts=[e for e in events if e["kind"]=="Field exercise"]
     return dict(title=title,question=question,hint=hint,report=report,tries=len(attempts),
-                solved=any(e["data"]["correct"] for e in attempts)),result
+                solved=any(e["data"]["correct"] and e["data"]["amount"]==result for e in attempts)),result
 
 
 def assess(c,p):
@@ -312,7 +318,7 @@ def assess(c,p):
     events=c.events()
     x=next((e for e in events if e["kind"]=="Month exercise"),None)
     require(c.info["practice"] and x,"Select a practice business with a field exercise.")
-    q,answer=challenge(events,x["data"])
+    q,answer=challenge(events,x["data"],c)
     value=money(p.get("result"),zero=True)
     return {"event":c.event("Field exercise",date.today().isoformat(),dict(correct=value==answer,amount=value),parent=x["id"]),
             "correct":value==answer}

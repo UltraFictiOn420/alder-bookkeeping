@@ -1,3 +1,36 @@
+# Alder 0.5.0 candidate verification
+
+The earlier [30 workflow checks](earlier-workflows-0.5.0.txt) ran on a pre-package development copy with fictional records. The log is not a result for a rebuilt ZIP. Re-created cases from the independent report are in App/tests/test_review_041.py. Record the finished archive hash and preserve all logs before accepting a package.
+
+Use 64-bit Windows CPython 3.12, the .NET Framework 64-bit C# compiler, Node 22 or later, Playwright for Node, Chrome and pypdf. Install these on the build machine only. The portable edition includes its own runtime.
+
+~~~powershell
+python -B tools/portable.py --build
+$archive = (Get-Item dist/*-local.zip).FullName
+python -B tools/portable.py --check-build $archive
+node tools/manual-test.cjs
+python -B App/tests/regression/transfer.py --zip $archive
+python -B App/tests/regression/practice.py --all --zip $archive
+python -B tools/check-practice.py
+python -B tools/ui-test.py $archive
+Get-FileHash -Algorithm SHA256 $archive
+~~~
+
+The builder regenerates the handbook, validates source checksums, compiles the Windows tools, runs unit tests and exercises an unpacked copy. Null digest entries refer to generated files. Only a frozen release with a published checksum can use --verify. Run the following on disposable copies with trusted prior ZIPs.
+
+~~~powershell
+python -B App/tests/upgrade_050.py $v40 $v41 $archive
+python -B App/tests/upgrade_041.py $v40 $archive
+python -B App/tests/upgrade_040.py $v33 $archive
+python -B App/tests/upgrade_current.py $v31 $v32 $archive
+~~~
+
+Use the earlier release's additional upgrade cases, browser tests and long history comparisons below for the full evaluation. Recheck the separate review evidence, all 15 examples, resets, backup and restore. The final packaged evaluation and independent retest remain pending until a candidate passes.
+
+---
+
+## Historical results, limited to 0.4.1
+
 # Build and verify Alder 0.4.1
 
 ## Verification record

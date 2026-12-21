@@ -125,7 +125,7 @@ export async function openForm(a,v){
   full(note('Use trusted files only. The same file name and journal creates another version.')),'Attach file');break}
  case 'member':form(a,'Manage company access',input('name','Login')+select('role','Access',['Viewer','Bookkeeper','Reviewer','Remove'])+
  full(input('password','Initial passphrase · new users only','','password','data-opt autocomplete="new-password" minlength="12"'))+full(note('An existing user receives the selected access immediately. Reviewers can also post and approve rules.')),'Apply access');break
- case 'taxpayment':form(a,'Tax remittance',input('ref','Reference')+when()+input('memo','Authority and filing period')+bank()+amt('Cash paid')+(b.country==='CA'?amt('Input tax applied','recovery','0'):'')+full(note('Record a completed remittance. Confirm the eligible amounts and matched authority separately.')),review);break
+ case 'taxpayment':form(a,'Tax remittance',input('ref','Reference')+when()+input('memo','Authority and filing period')+bank()+amt('Cash paid')+(b.country==='CA'?amt('Input tax applied','recovery','0'):'')+full(note('Enter 0 cash for an offset funded entirely by eligible input tax. No bank entry is made for that offset. Alder checks later settlements too. Verify the filing period and authority.')),review);break
  case 'advance':case 'combine':{
   const eligible=s.books.filter(x=>x.id!==S.id&&x.role==='Owner'&&!x.practice&&x.currency===b.currency).map(x=>[x.id,x.name+' · '+x.region])
   if(!eligible.length){modal('Two companies required',note('Choose two client books you own with the same functional currency. Practice companies are excluded.'));break}

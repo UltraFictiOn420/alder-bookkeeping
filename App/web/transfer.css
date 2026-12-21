@@ -1,0 +1,42 @@
+.moveSteps,.moveStats,.moveBox,.moveTemplates,#moveList,.moveToken{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.moveSteps{list-style:none;margin:0 0 18px;padding:0;gap:4px}
+.moveSteps li{flex:1;min-width:100px;display:flex;align-items:center;gap:8px;padding:7px 5px 11px;border-bottom:3px solid #e4ece9;color:#566d68;font-size:.85rem;font-weight:650}
+.moveSteps li.active{color:#006b56;border-color:#006b56}.moveSteps li.done{border-color:#91c484}
+.moveSteps span{border-radius:50%;width:26px;height:26px;flex:none;background:#e8efeb;display:grid;place-items:center}
+.moveSteps .active span{background:#006b56;color:white}
+.moveBox{padding:16px 18px;border:1px solid #c8e1d3;border-radius:13px;background:linear-gradient(125deg,#e9f4e6,#f3fbf8);justify-content:space-between;margin:12px 0 18px}
+.moveBox b,.moveStats b{display:block;font-size:1.06rem;font-weight:650;overflow-wrap:anywhere}.moveBox p{margin:3px 0;color:#35564d;font-size:.88rem}
+.moveDrop{border:2px dashed #b1cac3;padding:16px;text-align:center;border-radius:12px;background:#fcfdfc}
+.moveDrop label{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1rem;cursor:pointer;margin-bottom:10px}
+.moveDrop.over{background:#e4f3e1}.moveDrop input{min-width:0;width:100%;max-width:440px;display:block;margin:6px auto}
+#moveList{justify-content:center;gap:5px;margin-top:6px}.moveToken{background:#eaf2ef;border-radius:7px;padding-left:8px;overflow-wrap:anywhere;font-size:13px}
+.moveStats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.moveStats>div{border-radius:12px;padding:12px;color:#48645b;border:1px solid #d8e3de;font-size:.86rem}.moveStats b{color:#123e34;font-size:1.35rem}
+.moveNotes,.moveGuide p{line-height:1.55;color:#334e49}
+.moveMap input{min-width:90px;max-width:125px}.moveMap .scroll{max-height:42vh}.moveGroup{margin:12px 0}.moveGroup summary{padding:10px 0;font-weight:650;cursor:pointer}
+.moveGuide button{margin:4px 0}#moveRecords .scroll{max-height:340px}#moveStart .fields{gap:12px}
+@media(max-width:650px){.moveSteps li{font-size:.73rem;min-width:70px;gap:3px}.moveSteps span{width:18px;height:18px}.moveStats{grid-template-columns:repeat(2,1fr)}.moveBox{padding:12px}.moveGroup{max-width:100%;min-width:0}.moveBox>div{min-width:0}.moveToken{max-width:100%}}
+#paperReport{display:none}
+@media print{
+ @page reportPages{size:landscape;margin:13mm 11mm 15mm;@bottom-right{content:"Alder Books   •   " counter(page) " / " counter(pages);font:9pt sans-serif}}
+ body:has(#paperReport)>:not(#paperReport){display:none!important}
+ #paperReport{display:block;page:reportPages;overflow:visible}
+ #paperReport table{min-width:0;width:100%;border-collapse:collapse}
+ #paperReport thead{display:table-header-group;break-inside:avoid}
+ #paperReport th,#paperReport td{position:static!important;white-space:normal;text-transform:none;letter-spacing:normal;padding:4pt 5pt;overflow-wrap:anywhere;font:8pt/1.22 Arial,sans-serif;color:black}
+ #paperReport th{font-weight:bold;border-bottom:1pt solid #42625c}
+ #paperReport th b{font-size:12pt}#paperReport th div{font-weight:400;margin-top:2pt}
+ #paperReport tr,#paperReport .tail{break-inside:avoid}
+}
+@media screen and (max-width:650px){
+ form[data-action=reconcile] table,form[data-action=recoverBank] table{min-width:0}
+ form:is([data-action=reconcile],[data-action=recoverBank]) tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:3px;border-bottom:1px solid #c6d7d3;padding:8px}
+ form:is([data-action=reconcile],[data-action=recoverBank]) thead{position:absolute;clip-path:inset(100%)}
+ form:is([data-action=reconcile],[data-action=recoverBank]) :is(table,tbody){display:block}
+ form:is([data-action=reconcile],[data-action=recoverBank]) td{padding:5px;white-space:normal;overflow-wrap:anywhere;min-width:0;border:0}
+ form:is([data-action=reconcile],[data-action=recoverBank]) :is(td:nth-child(2),td:nth-child(4)){grid-column:1/-1}
+ form:is([data-action=reconcile],[data-action=recoverBank]) td.num{grid-area:1/2}
+ form:is([data-action=reconcile],[data-action=recoverBank]) :is(select,button){min-width:0;max-width:100%;white-space:normal}
+}
+
+

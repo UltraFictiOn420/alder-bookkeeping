@@ -28,6 +28,15 @@ export function trainingBanner(location='overview'){
   detail=t?'One timesheet needs your decision before the next run.':'Prepare the next period to add fictional shifts. You review the pay before it posts.'
   next=t?action('timeDecision','Review next shift',t.id,'primary'):action('nextPeriod','Prepare next payday','','primary','CalendarDays')
  }
+ if(p.unpaid?.length){
+  title=p.remaining?'Finish the split payroll':'Payroll still in progress'
+  const missing=p.unpaid.map(x=>{
+   const member=d.staff.find(t=>t.id===x.id)
+   const name=member?[member.first,member.last].filter(Boolean).join(' '):x.code
+   return name+' · '+date(x.start,true)+' – '+date(x.end,true)+' · '+(x.salary?'salary days outstanding':x.shifts+' shifts · '+minor(x.hours)+' hours')
+  })
+  detail+=(p.remaining?' · Check remaining deductions manually. ':' · Finish the prepared roster, then review the remaining dates. ')+missing.join(' / ')
+ }
  const eyebrow=(home?d.book.name+'  /  '+d.book.config.locality+' · '+d.book.region:'Fictional payroll')+(exercise?'  /  '+exercise.checks.filter(Boolean).length+' of 5 month-end checks':'')
  return `<section class="trainIntro abnotice"><div><span class="trainLabel">${h(eyebrow)}</span><h2>${h(title)}</h2><p>${h(detail)}</p></div>
   <div class="row">${next}${tools}${center?action('section','Pay stubs','Payroll/Pay stubs'):''}${location==='payroll'?action('customRun','Custom run'):''}</div></section>`
@@ -107,7 +116,7 @@ export function practiceDesk(){
   ['Inspect sales tax','Review the fictional 5% exercise and trace it to the invoices and purchases.','Tax centre','go','Tax centre'],
   ['Review outstanding work','Investigate the open tasks and see the evidence behind each journal.','Review','go','Review']]]
  ]
- return trainingBanner('practice')+guide+`<section class="exerciseDesk"><div class="spread"><h2>Practise a task</h2>${action('workshop','Go to lessons','lessons')}</div>
+ return trainingBanner('practice')+guide+`<section class="exerciseDesk"><div class="spread"><h2>Practise a task</h2><span data-task-count>${groups.reduce((count,[,,items])=>count+items.filter(Boolean).length,0)} tasks</span>${action('workshop','Go to lessons','lessons')}</div>
  <p>Select a task to work directly in the sample books. Changes stay in this practice copy.</p>${entryLab()}
  ${groups.map(([title,ic,items])=>`<details class="deskGroup" data-group="${h(title)}" ${S.desk===title||!S.desk&&title===groups[0][0]?'open':''}><summary>${icon(ic)} ${h(title)} <small>${items.filter(Boolean).length} tasks</small></summary>
  ${items.filter(Boolean).map(([title,info,label,act,value,done])=>`<div class="deskItem"><div><b>${h(title)}</b> ${done?badge('Done','green'):''}<p>${h(info)}</p></div>${action(act,label,value)}</div>`).join('')}</details>`).join('')}</section>`

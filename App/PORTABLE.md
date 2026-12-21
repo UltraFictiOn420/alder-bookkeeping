@@ -1,6 +1,6 @@
 # Alder Books Portable
 
-Windows x64 local evaluation edition, prepared 20 December 2026 from Alder Bookkeeping 0.4.1. This folder contains the application source. The ledger uses format 3. Opening a format 1 or 2 copy first creates a verified, separate checkpoint beside it. The conversion preserves old matches and existing file identities and adds receipt checks. A failed migration rolls back the schema changes. Versions through 0.3.3 refuse it. Version 0.4.0 already uses format 3. There is no new claim of professional, tax, payroll or security readiness.
+Alder Bookkeeping 0.5.0 for Windows x64 uses format 4. Always open a copy. A format 1, 2 or 3 ledger gets a verified Before-Alder-050 checkpoint before conversion. Preserve the previous folder separately. Older readers cannot open format 4. Use fictional records only.
 
 ## Runtime
 
@@ -51,7 +51,7 @@ The application source includes all local changes in portable.py, the launcher, 
 
 ## Maintenance release verification
 
-The current format is 3. The first saved unfinished document creates an additional table for work in progress keyed by company, user and draft. The company database and all drafts travel together. Keep the old installation and a backup separate. Earlier applications do not understand the newer payroll and draft behaviour.
+The current format is 4. The first saved unfinished document creates an additional table for work in progress keyed by company, user and draft. The company database and all drafts travel together. Keep the old installation and a backup separate. Earlier applications do not understand the newer payroll and draft behaviour.
 
 The folder tests/regression includes the eight scenarios first reproduced against 0.3.0 and additional browser, restart, keyboard and multi-page PDF checks. In a disposable developer copy from the App directory, with a developer Python, pypdf, Node, Playwright and Chrome available, use these commands.
 
@@ -71,4 +71,4 @@ python -B tests\upgrade.py PATH_TO_OLD_ZIP PATH_TO_NEW_ZIP
 
 These dependencies are solely for development testing. The portable application uses its own runtime. The full application licence is in COPYING. The source for that text is the SPDX license-list-data file text/AGPL-3.0-or-later.txt. Third-party components keep their own terms.
 
-The 0.4.1 tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.
+The evaluation tests cover software behaviour with synthetic data. They cannot verify a particular physical drive, bank stock, printer, live CRA lookup or the correctness of every tax situation. The separate source file PAYROLL.md describes calculation scope and upgrade assumptions.

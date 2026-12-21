@@ -11,35 +11,35 @@ def preview(c,p):
     reader = csv.DictReader(io.StringIO(body.lstrip("\ufeff")),strict=True)
     require(reader.fieldnames==["date","description","amount","reference"],
             "Expected the header date,description,amount,reference in that order.")
-    seen={}
-    signatures={}
+    fingerprint=digest(body.encode())
+    replay=any(x["data"]["added"] and x["data"]["bank"]==bank and x["data"]["fingerprint"]==fingerprint for x in c.events("Statement import"))
+    history=[]
+    occurrences={}
     for x in c.events("Bank row"):
         d=x["data"]
         if d["bank"]==bank:
-            key=d.get("reference",x["ref"]).casefold()
-            signatures.setdefault((x["day"],d["amount"],d["memo"].strip().casefold()),[]).append(d.get("reference",x["ref"]))
-            seen.setdefault(key,{})[x["day"],d["amount"],d["memo"]]=x["id"]
-    result = []
+            history.append(dict(ref=d.get("reference",x["ref"]),day=x["day"],amount=d["amount"],memo=d["memo"],id=x["id"]))
+    prior=len(history)
+    result=[]
     try:
         for n,row in enumerate(reader,2):
-            require(n<=501 and None not in row,"Check line length or split the file into groups of 500 rows.")
-            ref = bank+"/"+field(row,"reference",90)
-            group=seen.setdefault(ref.casefold(),{})
+            require(n<=501 and None not in row and None not in row.values(),"Check line length or split the file into groups of 500 rows.")
+            ref=bank+"/"+field(row,"reference",90)
             when,amt,memo=day(row["date"]),money(row["amount"],signed=True),field(row,"description",160)
-            signature=when,amt,memo
-            duplicate=signature in group
-            candidates=signatures.get((when,amt,memo.strip().casefold()),[])
-            similar=candidates[0] if len(candidates)==1 else None
-            conflict=bool((group or similar) and not duplicate)
-            item=dict(day=when,memo=memo,amount=amt,ref=ref,duplicate=duplicate,conflict=conflict)
-            if len(candidates)>1 and not group: item.update(possible=len(candidates))
+            ident=(ref.casefold(),when,amt,memo.casefold())
+            occurrences[ident]=occurrences.get(ident,0)+1
+            same=lambda x:(x["day"],x["amount"],x["memo"].casefold())==ident[1:]
+            reused=lambda x:x["ref"].casefold()==ident[0]
+            count=sum(same(x) and reused(x) for x in history[:prior])
+            duplicate=replay or count>=occurrences[ident]
+            candidates=[x for x in history if reused(x) or same(x)]
+            conflict=bool(candidates and not duplicate)
+            item=dict(day=when,memo=memo,amount=amt,ref=ref,duplicate=duplicate,conflict=conflict,occurrence=occurrences[ident],sourceLine=n)
             if conflict:
-                # Bind approval to both the incoming row and the alternatives the reviewer saw.
-                shown=list(group)[-4:] or [(when,amt,memo)]
-                if not group: item.update(similar=similar)
-                item.update(prior=[dict(day=a,amount=b,memo=d) for a,b,d in shown],priorCount=len(group),
-                    review=digest(pack([ref,signature,shown,len(group),similar]).encode()))
-            group.setdefault(signature,None)
+                item.update(prior=candidates[-4:],priorCount=len(candidates),possible=len(candidates),
+                    review=digest(pack([fingerprint,n,candidates]).encode()))
+                if not reused(candidates[-1]):item["similar"]=candidates[-1]["ref"]
+            history.append(dict(ref=ref,day=when,amount=amt,memo=memo,sourceLine=n))
             result.append(item)
     except (KeyError,csv.Error,ValueError,TypeError) as exc:
         raise ValueError(f"Invalid CSV near line {reader.line_num}.") from exc
@@ -54,7 +54,10 @@ def banking(c,p):
         decisions=p.get("decisions",{})
         needed={r["review"] for r in records if r["conflict"]}
         require(type(decisions) is dict and set(decisions)==needed and all(v in ("keep","skip") for v in decisions.values()),
-                "Review all reused references. Go back and refresh the preview if your books changed.")
+                "Review reused references and similar amounts in Banking. For a transfer, omit this statement and import it separately for review.")
+        reasons=p.get("reasons",{})
+        require(isinstance(reasons,dict) and set(reasons)<=needed,"Check bank review notes.")
+        reasons={k:field(reasons,k,180,True) or ("Confirmed separate occurrence" if v=="keep" else "Confirmed duplicate") for k,v in decisions.items()}
         added=skipped=duplicates=0
         for row in records:
             if row["duplicate"]:
@@ -68,11 +71,12 @@ def banking(c,p):
                     continue
                 ref="distinct-"+row["review"]
             c.event("Bank row",row["day"],dict(bank=bank,memo=row["memo"],amount=row["amount"],
-                    reference=row["ref"],distinct=row["conflict"]),ref=ref)
+                    reference=row["ref"],distinct=row["conflict"],source=digest(p["csv"].encode()),
+                    sourceLine=row["sourceLine"],occurrence=row["occurrence"],reason=reasons.get(row.get("review"),"")),ref=ref)
             added+=1
         receipt=dict(added=added,skipped=skipped+duplicates,duplicates=duplicates,excluded=skipped,sourceRows=len(records))
         if added or skipped:
-            c.event("Statement import",max(x["day"] for x in records),dict(receipt,bank=bank,fingerprint=digest(p["csv"].encode()),decisions=decisions))
+            c.event("Statement import",max(x["day"] for x in records),dict(receipt,bank=bank,fingerprint=digest(p["csv"].encode()),decisions=decisions,reasons=reasons))
         return receipt
     end = day(p.get("day"))
     recovery=p["action"]=="recoverBank"

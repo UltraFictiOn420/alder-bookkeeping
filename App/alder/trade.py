@@ -91,7 +91,7 @@ def open_item(event,children):
     d = event["data"]
     remaining,carrying = d["gross"],d["carrying"]
     for x in children:
-        if x["parent"]==event["id"] and x["kind"] in ("Payment","Credit"):
+        if x["parent"]==event["id"] and x["kind"] in ("Payment","Credit","Move in","Move out","Credit applied"):
             remaining -= x["data"]["original"]
             carrying -= x["data"]["carrying"]
     return remaining,carrying
@@ -146,20 +146,17 @@ def settle(c,p):
     sale = doc["kind"]=="Invoice"
     d = doc["data"]
     when = day(p.get("day"))
-    allocations = [x for x in c.events(parent=doc["id"]) if x["kind"] in ("Payment","Credit")]
+    allocations = [x for x in c.events(parent=doc["id"]) if x["kind"] in ("Payment","Credit","Move in","Move out","Credit applied")]
     require(when>=max([doc["day"]]+[x["day"] for x in allocations]), "Use a date on or after the last document activity.")
     remaining,carrying = open_item(doc,allocations)
-    require(remaining>0,"This document has been settled.")
+    require(remaining>0 or p["action"]=="credit" and not sale,"This document has been settled.")
     ref = field(p,"ref",60)
     if p["action"]!="credit":
         require(not any(x["ref"].casefold()==ref.casefold() for x in c.events("Payment")),"This payment reference is already used. Give this bank movement its own unique reference.",409)
     if p["action"]=="credit":
-        require(not allocations,"A full credit requires a completely unpaid document.")
-        lines = [(x["code"],-x["amount"]) for x in c.db.execute(
-                 "SELECT * FROM lines WHERE book=? AND journal=?",(c.id,doc["journal"]))]
-        j = c.post(when,f"Credit {ref} · {doc['ref']}", "Credit",lines,d["tag"])
-        return c.event("Credit",when,dict(original=remaining,carrying=carrying,reason=field(p,"memo")),
-                       ref=ref,journal=j,parent=doc["id"])
+        from .corrections import credit
+        if not remaining:c.allow("Owner","Reviewer")
+        return credit(c,p,doc,remaining,allocations)
     amount = money(p.get("amount"))
     require(amount<=remaining,"The amount exceeds the open balance.")
     fx,source = quote(c,p,d["currency"])

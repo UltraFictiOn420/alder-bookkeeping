@@ -103,10 +103,12 @@ def projections(c,start,end):
             bucket = "Current" if late<=0 else "1–30" if late<=30 else "31–60" if late<=60 else "61–90" if late<=90 else "91+"
             documents.append({**e,"open":remaining,"balance":carrying,"late":late})
             if remaining:
-                aging[t].append([d["name"],e["ref"],e["day"],d["due"],bucket,d["currency"],remaining,carrying,e["journal"]])
+                aging[t].append([d["name"],e["ref"],d.get("issued",e["day"]),d["due"],bucket,d["currency"],remaining,carrying,e["journal"]])
             if t!="Expense":
-                statements.append([d["name"],t,e["day"],e["ref"],d["currency"],d["gross"],d["gross"]-remaining,remaining,e["journal"]])
-            corrections=[x for x in children[e["id"]] if x["kind"]=="Credit"]
+                credited=sum(x["data"]["original"] for x in children[e["id"]] if x["kind"] in ("Credit","Credit applied"))
+                statements.append([d["name"],t,e["day"],e["ref"],d["currency"],d["gross"],d["gross"]-remaining-credited,credited,remaining,e["journal"]])
+            if d.get("opening"):continue
+            corrections=[x for x in children[e["id"]] if x["kind"] in ("Credit","Supplier credit")]
             if e["journal"] in reversals:
                 r=reversals[e["journal"]]
                 corrections.append(dict(day=r["day"],journal=r["journal"],ref="Reverse "+e["ref"]))
@@ -114,18 +116,29 @@ def projections(c,start,end):
                 if tx["day"]<start:
                     continue
                 s = 1 if tx==e else -1
+                part=tx.get("data",{})
+                portion=part.get("portion")
+                doc=part if portion else d
                 tinfo=d["treatment"]
                 for component in tinfo["parts"]:
                     components.append([tx["day"],tx["journal"],tinfo["snapshot"]["region"],tinfo["treatment"],
-                                       component["type"],component["rate"]+"%",t,d["currency"],s*d["net"],
-                                       s*component["amount"],s*component["recover"]])
-                tax.append([tx["day"],tx["journal"],tx["ref"],d["treatment"]["treatment"],d["currency"],d["net"]*s,
-                            d["taxValue"]*s if t=="Invoice" or d["treatment"]["use"] else 0,d["recovery"]*s])
+                                       component["type"],component["rate"]+"%",t,d["currency"],s*doc["net"],
+                                       s*(doc["taxValue"] if portion else component["amount"]),s*(doc["recovery"] if portion else component["recover"])])
+                tax.append([tx["day"],tx["journal"],tx["ref"],d["treatment"]["treatment"],d["currency"],doc["net"]*s,
+                            doc["taxValue"]*s if t=="Invoice" or d["treatment"]["use"] else 0,doc["recovery"]*s])
     for typ,label in [("Invoice","Receivables aging"),("Bill","Payables aging")]:
         report(label,"Party|Document|Issued|Due|Age|Currency|Open|Carrying|Journal",aging[typ],
                "Open is in document currency. Carrying is in functional currency at the cutoff.")
-    report("Party statements","Party|Type|Date|Document|Currency|Original|Paid|Open|Journal",statements,
-           "Document currency. Paid includes credited amounts. Filter by party.")
+    report("Party statements","Party|Type|Date|Document|Currency|Original|Paid|Credited|Open|Journal",statements,
+           "Document currency. Paid is allocated cash. See Supplier credits for later refunds or applications.")
+    credits=[]
+    for entry in events:
+        if entry["kind"]!="Supplier credit":continue
+        source=next(e for e in events if e["id"]==entry["parent"])
+        step=next((e for e in children[entry["id"]] if e["kind"]=="Credit resolution"),None)
+        credits.append([entry["day"],source["data"]["name"],source["ref"],entry["ref"],entry["data"]["original"],
+                    step["data"]["kind"] if step else "Available",step["day"] if step else "",entry["journal"]])
+    if credits:report("Supplier credits","Date|Party|Document|Reference|Amount|Status|Resolved|Journal",credits)
     report("Tax working paper","Date|Journal|Document|Treatment|Currency|Net|Collected|Recoverable",tax,
            "Exclusive net in original currency. Collected includes self-assessed use tax. Tax amounts are functional.")
     report("Tax by authority","Date|Journal|Region|Version|Authority|Rate|Source|Currency|Net|Tax|Recoverable",
@@ -160,6 +173,8 @@ def projections(c,start,end):
            "Unmatched ledger lines at the report cutoff. Older statements lack a posting checkpoint.")
     paid=sum(e["data"]["amount"]+e["data"]["recovery"] for e in events if e["kind"]=="Tax remittance" and e["day"]>=start)
     applied=sum(e["data"]["recovery"] for e in events if e["kind"]=="Tax remittance" and e["day"]>=start)
+    paid+=sum(l["amount"] for l in window if l["kind"]=="Transfer opening" and l["code"]=="2100")
+    applied-=sum(l["amount"] for l in window if l["kind"]=="Transfer opening" and l["code"]=="1300")
     stats = dict(assets=assets,liabilities=liabilities,equity=capital+earnings,revenue=revenue,expense=expense,profit=revenue-expense,
                  cash=cash,ar=total["1100"],ap=-total["2000"],trend=trend,
                  arDifference=total["1100"]-sum(x[7] for x in aging["Invoice"]),
@@ -190,6 +205,6 @@ def projections(c,start,end):
     from .operations import operating_reports
     operating_reports(report,c,events,window,start,end,stats)
     from .detail import schedules
-    money=set(MONEY)
+    money=set(MONEY)|{"Credited"}
     schedules(report,events,children,documents,lines,start,end,money)
     return dict(stats=stats,reports=reports,documents=documents,moneyColumns=sorted(money))

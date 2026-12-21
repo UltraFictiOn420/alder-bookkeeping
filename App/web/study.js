@@ -40,7 +40,7 @@ export function classroom(){
  <div class="row">${btn('go','Meet the team','Users','outline small','Employees')}${button('Pay history','earnings')}${button('View six months','history')}</div></section>`+
  panel('Finish the month ending '+date(x.end,true),'<div class="absteps">'+steps.map(([title,explain,action],i)=>`<div><span class="abnum ${x.checks[i]?'done':''}">${x.checks[i]?'✓':i+1}</span><div><b>${title}</b><p>${explain}</p></div><span>${x.checks[i]&&i<4?badge('Verified','green'):action}</span></div>`).join('')+'</div>',
  badge(x.passed?'Verified against the books':'Checked after each save',x.passed?'green':'gold'))+
- panel(h(q.title),`<div class="pad"><p>${h(q.question)}</p><div class="row">${button('Open '+q.report,'clue')}${q.solved?badge('Correct · saved','green'):button('Check my answer','check')}</div>
+ panel(h(q.title),`<div class="pad"><p>${h(q.question)}</p><p class="caption">Use ${date(x.through,true)} through ${date(x.end,true)}. The answer follows your entries.</p><div class="row">${button('Open '+q.report,'clue')}${q.solved?badge('Correct · saved','green'):button('Check my answer','check')}</div>
  <details class="folder"><summary>Show a hint</summary><p>${h(q.hint)}</p></details>${q.tries&&!q.solved?'<p>Check the dates and try again. Your entries are unchanged.</p>':''}</div>`,badge('Extra practice · '+q.tries+' attempts'))
 }
 export async function step(k,go,reload,openForm,report){

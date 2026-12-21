@@ -104,7 +104,7 @@ function editEmployee(id){
  pick('basis','Pay basis *',['Hourly','Salary'])+money('rate','Hourly rate or annual salary *',true)+pick('cycle','Pay frequency *',['Biweekly','Weekly','Twice monthly','Monthly'])+pick('method','Payment method *',[ca?'Cheque':'Check','Direct deposit','Cash','Other'])+money('otRate','Overtime rate per hour')+money('standard','Standard hours per week')+
  more('Contact, address & emergency',opt('middle','Middle name')+opt('preferred','Preferred name')+opt('pronouns','Pronouns')+dt('birth','Date of birth')+field('email','Email',false,'email')+opt('phone','Phone')+opt('mobile','Mobile')+opt('street','Street address')+opt('unit','Unit / suite')+opt('city','City')+opt('homeRegion','Province or state')+opt('postal','Postal / ZIP code')+opt('homeCountry','Country')+opt('emergencyName','Emergency contact')+opt('relationship','Relationship')+opt('emergencyPhone','Emergency phone'))+
  more('Workplace, benefits & review',opt('manager','Reports to')+opt('location','Work location')+opt('locality','Local jurisdiction')+opt('costCentre','Cost centre')+opt('benefitPlan','Benefits plan')+dt('reviewDate','Next review date')+full(opt('notes','Profile notes')))+
- more('Vacation & sick leave',full(note('Decimal hours. Accrual defaults apply once per pay run. To correct existing balances, use Adjust hours.'))+(!id?money('openingVacation','Opening vacation hours')+money('openingSick','Opening sick hours'):'')+money('vacationCredit','Vacation earned per run')+money('sickCredit','Sick time earned per run'))+
+ more('Vacation & sick leave',full(note('Decimal hours. Adjacent split payments normally share the cycle allowance. Check each credit before posting. To correct existing balances, use Adjust hours.'))+(!id?money('openingVacation','Opening vacation hours')+money('openingSick','Opening sick hours'):'')+money('vacationCredit','Vacation earned per run')+money('sickCredit','Sick time earned per run'))+
  more('Payroll records & tax forms',four('govLast',(ca?'SIN':'SSN')+' · last 4 only')+four('bankLast','Bank account · last 4 only')+dt('federalForm',(ca?'TD1':'W-4')+' received')+dt('regionalForm',ca?'Regional form received':'State form received')+opt('filingStatus','Filing status')+opt('classification','Tax classification')+opt('provider','Payroll provider reference')+opt('taxLocality','Tax locality')),
  id?'Save new version':'Save employee',true)
 }
@@ -127,7 +127,8 @@ function payRun(id,custom=false){
   const fields=`<fieldset class="fields" ${id||prepared?'':'hidden disabled'}>
   ${taxRow(p)}${periodReview()}${amt('Bonus or other earnings','otherPay','',true)+amt('Signed adjustment','adjustment','',true)+input('note','Reason for irregular or extra pay','','text','data-opt maxlength="180"')+input('tag','Cost centre',p.costCentre,'text','data-opt maxlength="60"')}
   ${amt('Vacation accrued in hours','vacationCredit',minor(p.vacationCredit),true)+amt('Sick time accrued in hours','sickCredit',minor(p.sickCredit),true)}
-  ${side('employee')+side('employer')}</fieldset>`
+  ${prepared?'':full(select('perRun','Split period leave policy',[['cycle','One credit per pay cycle'],['perRun','Credit again for this payment']],'cycle'))}
+   ${side('employee')+side('employer')}</fieldset>`
   if(prepared)return payMember(p,fields,true)
   return `<section class="payrow" data-person="${p.id}">
    <label class="check"><input type="checkbox" ${id?'checked':''}><b>${h(name(p))} · ${h(p.code)}</b> <span data-basis></span></label>
@@ -139,7 +140,8 @@ function payRun(id,custom=false){
   for(const row of all('dialog .readyPay')){
    const d=prepared.details.find(x=>x.staff==row.dataset.person)
    const entry=prepared.staff.find(x=>x.id==row.dataset.person)
-   const calc=$('[name=calc]',row)
+   for(const key of ['vacationCredit','sickCredit'])if(entry[key]!=null)$('[name="'+key+'"]',row).value=entry[key]
+    const calc=$('[name=calc]',row)
    if(calc)calc.value=entry.calc||'manual'
    for(const k of ['employee','employer']){
     for(const x of S.data[k])$('[name="'+k+'_'+x+'"]',row).value=minor(d[k][x]||0)
@@ -174,7 +176,7 @@ export function staffValues(el,p){
  const group=(row,k)=>Object.fromEntries(S.data[k].map(x=>[x,row[k+'_'+x]]))
  p.staff=all('.payrow',el).filter(row=>!$('fieldset',row).disabled).map(row=>{
   const person=who(row.dataset.person),fields=Object.fromEntries(all('fieldset input,[name=periodChoice]',row).filter(x=>!x.disabled).map(x=>[x.name,x.value.trim()]))
-  return {...calcChoice(row),id:person.id,version:person.revision,employee:group(fields,'employee'),employer:group(fields,'employer'),...Object.fromEntries(Object.entries(fields).filter(([k])=>!k.includes('_')))}
+  return {...calcChoice(row),leavePolicy:$('[name=perRun]',row)?.value==='perRun'?'perRun':'cycle',id:person.id,version:person.revision,employee:group(fields,'employee'),employer:group(fields,'employer'),...Object.fromEntries(Object.entries(fields).filter(([k])=>!k.includes('_')))}
  })
  for(const k of Object.keys(p))if(!['start','end','day','ref','bank','verified','staff'].includes(k))delete p[k]
  if(!p.staff.length)throw Error('Select at least one employee for this run.')
@@ -204,9 +206,11 @@ function stub(id){
 }
 function batch(id){
  const e=eventBy(id),d=e.data,list=evt('Pay detail').filter(x=>x.data.batch==id)
- const last=!S.data.events.some(x=>x.id>e.id&&['Payroll','Remittance'].includes(x.kind))
+ const voided=new Set(evt('Payroll').map(x=>x.data.voidOf))
+ const last=!d.voidOf&&!voided.has(e.id)&&!evt('Payroll').some(x=>x.id>e.id&&!x.data.voidOf&&!voided.has(x.id))
+ const why=evt('Remittance').some(x=>x.id>e.id||x.day>=e.day)?'Check later remittances first.':S.data.matches.some(m=>S.data.lines.some(l=>l.id===m.line&&l.journal===e.journal))?'Already reconciled. Review the bank statement first.':'' 
  modal('Payroll · '+e.ref,pairs([['Paid',fmt(e.day)],['Period',d.start?fmt(d.start)+' – '+fmt(d.end):'Group journal'],['Gross',cash(d.gross)],['Employee deductions',cash(d.withheld)],['Employer',cash(d.extra)],['Net',cash(d.net)]])+parts(d)+(d.voidOf?action('batch','Original pay run',d.voidOf):list.length?payGrid(list):'')+
- `<footer>${lineLink(e.journal)}${list.some(x=>['Cheque','Check'].includes(x.data.method))?action('go','Cheques','Cheques'):''}${senior()&&last&&list.length?action('cancelRun','Reverse this run',id):''}${action('print','Print / PDF')}</footer>`,true)
+ `<footer>${lineLink(e.journal)}${list.some(x=>['Cheque','Check'].includes(x.data.method))?action('go','Cheques','Cheques'):''}${senior()&&last?why?note(why):action('cancelRun','Reverse this run',id):''}${action('print','Print / PDF')}</footer>`,true)
 }
 export function staffAction(a,v){
  if(!['employee','profile','personTab','customRun','payRun','stub','batch','timeDecision','withdrawTime','hours','leave','staffNote','personnelFile','staffGrant','cancelRun'].includes(a))return false

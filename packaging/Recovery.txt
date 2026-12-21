@@ -1,8 +1,8 @@
 BACKUPS AND RECOVERY
 
-Versions 0.4.0 and 0.4.1 use format 3. Older software will refuse this
-format. When you open a format 1 or 2 copy, Alder saves a verified
-Before-Alder-040 snapshot beside it. Keep that snapshot and the source
+Version 0.5.0 uses format 4. Older software will refuse this
+format. When you open a format 1, 2 or 3 copy, Alder saves a verified
+Before-Alder-050 snapshot beside it. Keep that snapshot and the source
 folder. All of these files are unencrypted and can include every company.
 Never give a multi-company backup to an individual client.
 

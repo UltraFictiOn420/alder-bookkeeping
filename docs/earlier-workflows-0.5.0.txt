@@ -1,0 +1,37 @@
+Alder 0.5.0 | temporary test companies only
+test_01_two_paper_payments_across_months (__main__.Baseline.test_01_two_paper_payments_across_months) ... ok
+test_02_march_receivable_and_april_clearance (__main__.Baseline.test_02_march_receivable_and_april_clearance) ... ok
+test_03_an_older_draft_cannot_overwrite_a_newer_one (__main__.Baseline.test_03_an_older_draft_cannot_overwrite_a_newer_one) ... ok
+test_04_raise_part_way_through_work_period (__main__.Baseline.test_04_raise_part_way_through_work_period) ... ok
+test_05_changed_amount_needs_a_decision (__main__.Baseline.test_05_changed_amount_needs_a_decision) ... ok
+test_06_three_foreign_receipts_leave_no_residual (__main__.Baseline.test_06_three_foreign_receipts_leave_no_residual) ... ok
+test_07_reopen_501_reconciled_rows (__main__.Baseline.test_07_reopen_501_reconciled_rows) ... ok
+test_08_month_lock_waits_for_pending_hours (__main__.PreviousFixes.test_08_month_lock_waits_for_pending_hours) ... ok
+test_09_fiscal_close_waits_for_pending_hours (__main__.PreviousFixes.test_09_fiscal_close_waits_for_pending_hours) ... ok
+test_10_only_replacement_cheque_is_reconciled (__main__.PreviousFixes.test_10_only_replacement_cheque_is_reconciled) ... ok
+test_11_close_100_active_income_accounts (__main__.PreviousFixes.test_11_close_100_active_income_accounts) ... ok
+test_12_two_suppliers_can_both_issue_bill_001 (__main__.PreviousFixes.test_12_two_suppliers_can_both_issue_bill_001) ... ok
+test_13_future_leave_requires_an_explicit_advance (__main__.PreviousFixes.test_13_future_leave_requires_an_explicit_advance) ... ok
+test_14_hire_date_cannot_orphan_approved_time (__main__.PreviousFixes.test_14_hire_date_cannot_orphan_approved_time) ... ok
+test_15_late_bank_row_requires_resolution_before_carrying_forward (__main__.PreviousFixes.test_15_late_bank_row_requires_resolution_before_carrying_forward) ... ok
+test_16_canadian_months (__main__.Controls.test_16_canadian_months) ... ok
+test_17_us_months (__main__.Controls.test_17_us_months) ... ok
+test_18_backup_preserves_draft_and_refuses_truncation (__main__.Controls.test_18_backup_preserves_draft_and_refuses_truncation) ... ok
+test_19_reviewer_approves_late_row_before_matching (__main__.Controls.test_19_reviewer_approves_late_row_before_matching) ... ok
+test_20_month_end_unposted_depreciation (__main__.Proposed.test_20_month_end_unposted_depreciation) ... ok
+test_21_year_end_unposted_depreciation (__main__.Proposed.test_21_year_end_unposted_depreciation) ... ok
+test_22_due_plan_visible_before_lock (__main__.Proposed.test_22_due_plan_visible_before_lock) ... ok
+test_23_approved_leave_needs_funding_review (__main__.Proposed.test_23_approved_leave_needs_funding_review) ... ok
+test_24_replacement_must_not_silently_overlap_cancelled_pay (__main__.Proposed.test_24_replacement_must_not_silently_overlap_cancelled_pay) ... ok
+test_25_no_leave_balance_before_hire (__main__.Proposed.test_25_no_leave_balance_before_hire) ... ok
+test_26_printed_replacement_cannot_take_void_number_without_review (__main__.Proposed.test_26_printed_replacement_cannot_take_void_number_without_review) ... ok
+test_27_expense_repeating_paid_bill_needs_review (__main__.Proposed.test_27_expense_repeating_paid_bill_needs_review) ... ok
+test_28_do_not_bundle_an_earlier_year_by_default (__main__.Proposed.test_28_do_not_bundle_an_earlier_year_by_default) ... ok
+test_29_one_statement_deposit_can_contain_two_receipts (__main__.Proposed.test_29_one_statement_deposit_can_contain_two_receipts) ... ok
+test_30_outside_service_leave_change_requires_decision (__main__.Proposed.test_30_outside_service_leave_change_requires_decision) ... ok
+
+----------------------------------------------------------------------
+Checks 30 | failed criteria 0 | test errors 0
+Ran 30 tests in 15.124s
+
+OK

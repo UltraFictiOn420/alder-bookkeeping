@@ -1,3 +1,11 @@
+# 0.5.0 · Sage 50 Canada and accounting corrections · evaluation candidate
+
+- Preview an import into a separate company, compare controls, inspect source history and archive an untouched transfer. Try the Willow Rim Cycles rehearsal first.
+- Protect later sales tax settlements. Keep outstanding practice work visible across a split run. Calculate the practice answer from the selected dates. Review similar bank rows together.
+- Correct matched pairs, move payments and account for supported credits and stock returns with a reason. Review leave before repeating a split payment.
+- Print report context on subsequent pages. Find the transfer guide in Help. Keep a backup before converting to ledger format 4.
+- Use fictional records only. Check the release notes and test status before evaluating.
+
 # Change history
 
 ## 0.4.1 · 20 December 2026
@@ -5,7 +13,7 @@
 - Rebuild all 15 training companies with 75 fictional employees. Each has six months of work, 12 completed payrolls, 52 pay statements, 10 customers, 8 suppliers and a current pay period ready for review.
 - Inspect the pay register, approve time, post a full or partial roster and prepare later periods without resetting. Use the current Canadian calculation where available and labelled sample registers elsewhere.
 - Fill the remaining books with customer and supplier transactions, open and converted orders, credits, tax payments, loan instalments, card activity, stock, recurring work, budgets, private drafts and source PDFs.
-- Add 14 prefilled examples, 20 task links, a month-end exercise and guided help. Open a separate stocked copy from older scenarios without changing their entries.
+- Add 14 prefilled examples, 21 task links, a month-end exercise and guided help. Open a separate stocked copy from older scenarios without changing their entries.
 - Keep ledger format 3 and include the local runtime. Use fictional information only.
 
 ## 0.4.0 · 20 December 2026

@@ -5,7 +5,7 @@ function book(){
  if(lookup?.source===S.data)return lookup
  const docs=new Map(S.data.documents.map(x=>[String(x.id),x])),activity=new Map()
  for(const x of S.data.events){
-  if(!['Credit','Payment'].includes(x.kind))continue
+  if(!['Payment','Credit','Move in','Move out','Credit applied'].includes(x.kind))continue
   const key=String(x.parent)
   if(!activity.has(key))activity.set(key,[])
   activity.get(key).push(x)
@@ -90,4 +90,3 @@ export function receiptForm(id,work){
   full(`<label class="check"><input type="checkbox" name="confirmed" value="yes" required>${work?'This is the same purchase. Attach the receipt and close this draft.':'I checked the supplier and document. This receipt belongs here.'}</label>`),
   work?'Attach and close draft':'Attach receipt')
 }
-

@@ -1,3 +1,30 @@
+# 0.5.0 evaluation gate
+
+The 20 December 2026 independent review of 0.4.1 sets the retest scope. The following are changes to test, not an independent approval. Keep fictional data until the recorded evidence is complete.
+
+| Finding | What to check |
+|---|---|
+| F01, F17 | All six orderings of the three dated remittances. Earlier entries cannot consume later liabilities or recoveries. An existing excess blocks closing. Check the zero-cash offset. |
+| F02 | Pay one day for Jamie. Ten unpaid shifts must remain visible. Finish the roster and the split, reverse it and recheck. |
+| F03 | Compare the dated exercise with revenue after a cash sale, credit and reversal. |
+| F04 | Compare combined and split imports. Keep genuine repeated amounts, capture decisions and replay a file without duplicating cash. |
+| F05 | Swap two equal, one-to-one matches on an unlocked statement. Preserve the original links, reason and checks on later statements. Excludes numbered cheques and grouped matches. |
+| F06 | Reassign an entire domestic receipt or bill payment between open documents for one party. Check both sides before and after. |
+| F07, F12 | Try a partial credit on a domestic single-line document with one ordinary tax at most. Resolve a paid supplier credit once. Check a complete stock return at recorded issue cost or keep damaged goods expensed. Split physical returns remain outside scope. |
+| F08, F09 | Reverse latest active payroll before remittance, verify hours and leave, then inspect a split-cycle credit. An explicit per-payment policy remains available. |
+| F10, F11 | Correct a rejected journal and submit once. Check compact layout and repeat company, period, currency and headings on every printed page. |
+| F13 | Format 4 requires 0.5.0. Preserve a separate checkpoint and test downgrade refusal on a disposable copy. |
+| F14 | Open. Unencrypted data and backups. No production privacy or access assurance. |
+| F15 | Partial. SQL balance aggregation and journal lookup index. Full state still loads. Repeat large-book timings independently. |
+| F16 | Check the visible task count against the live list, handbook, payroll scope and upgrade instructions. |
+| F18 | Follow the Québec manual deduction guidance and recheck unsupported cases. |
+
+Run [the acceptance gates](TESTING.md). An independent payroll review, tested off-device recovery, physical media and printer trials, and observed users are still needed.
+
+---
+
+## Prior release record
+
 # Alder 1.0 acceptance record
 
 **20 December 2026 · 0.4.1 evaluation · Hold 1.0**

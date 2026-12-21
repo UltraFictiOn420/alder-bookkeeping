@@ -15,7 +15,8 @@ def schedules(report,events,children,documents,lines,start,end,money):
         if e["open"]:
             bucket=sum(e["late"]>threshold for threshold in (0,30,60,90))
             aging[e["kind"],d["name"],d["currency"]][bucket]+=e["open"]
-        corrections=[x for x in children[e["id"]] if x["kind"]=="Credit"]
+        if d.get("opening"):continue
+        corrections=[x for x in children[e["id"]] if x["kind"] in ("Credit","Supplier credit")]
         if e["journal"] in reversed_j:
             corrections.append(reversed_j[e["journal"]])
         for tx in [e]+corrections:
@@ -23,6 +24,13 @@ def schedules(report,events,children,documents,lines,start,end,money):
                 continue
             sign=1 if tx==e else -1
             numbers=trade[e["kind"]=="Invoice",d["name"],d["currency"]]
+            piece=tx.get("data",{})
+            if piece.get("portion"):
+                numbers[0]-=piece["net"]
+                numbers[1]-=piece["original"]
+                numbers[2]-=piece["carrying"]
+                detail.append([tx["day"],e["ref"],"Correction",d["name"],d["code"],piece["reason"],d["currency"],"-1.00",piece["net"],"0.00",-piece["net"],tx["journal"]])
+                continue
             numbers[0]+=sign*d["net"]
             numbers[1]+=sign*d["gross"]
             numbers[2]+=sign*d["carrying"]

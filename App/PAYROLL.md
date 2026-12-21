@@ -1,6 +1,6 @@
-# Payroll in Alder Bookkeeping 0.3.3
+# Payroll in Alder Bookkeeping 0.5.0
 
-The six Alberta case studies use synthetic manual registers with simplified deductions for training. Amounts do not represent statutory calculations. Opening leave starts on hire. After termination an authorized final adjustment requires evidence. Closing reviews account for approved unpaid leave using the balance at cutoff, before an unposted run's credits. Use a verified dated advance or a linked time correction when appropriate. A replacement cannot precede the cancellation date. The payment history keeps the original, cancellation and replacement.
+All 15 stocked companies use fictional employees. The register can use dated Canadian calculations where supported. Québec, US, split remainders and unsupported periods require manual review. Never rely on these examples for live withholding. Check unpaid shifts after a split. Confirm any extra leave credit against the employer’s policy. Imported payroll history is reference data. Review pay terms, year-to-date amounts, remittances and elections separately before attempting a practice payroll. Opening leave starts on hire. After termination an authorized final adjustment requires evidence. Closing reviews account for approved unpaid leave using the balance at cutoff, before an unposted run's credits. Use a verified dated advance or a linked time correction when appropriate. A replacement cannot precede the cancellation date. The payment history keeps the original, cancellation and replacement.
 
 ## Periods and recovery
 

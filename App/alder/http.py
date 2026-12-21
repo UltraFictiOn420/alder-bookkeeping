@@ -43,6 +43,9 @@ def api(db,p,token,cookies,port):
                         currencies=CURRENCIES,alberta=alberta.catalog(),training=alberta.training_catalog(),scenarios={k:list(v[:3]) for k,v in SCENARIOS.items()})
         require(user,"Your session ended. Please sign in again.",401)
         uid=user["id"]
+        if action in ("transferMap","transferExample","transferCheck","transferApply","transferUndo","transferReport","sageReader"):
+            from .transfer import request
+            return request(db,uid,p)
         if action=="logout":
             db.execute("DELETE FROM sessions WHERE token=?",(digest(token.encode()),))
             cookies.append(("Set-Cookie",f"alder{port}=; HttpOnly; SameSite=Strict; Path=/api; Max-Age=0"))
@@ -82,7 +85,7 @@ def api(db,p,token,cookies,port):
         if action=="simulate":
             payload=p.get("command")
             require(isinstance(payload,dict) and payload.get("action") in
-                    ("journal","issue","settle","reverse","credit","asset","depreciate","payroll","remit",
+                    ("journal","issue","settle","reverse","credit","useCredit","asset","depreciate","payroll","remit",
                      "receive","consume","borrow","repay","yearclose","advance","taxpayment","payRun","cancelRun","transfer","postPlan"),"Choose a posting to preview.")
             if payload["action"]=="yearclose":
                 require(payload.get("reviewKey"),"Review the cutoff first.")

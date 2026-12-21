@@ -1,4 +1,4 @@
-"""Check the real 0.3.3 -> 0.4.0 boundary. Supply two trusted, pristine Windows ZIPs."""
+"""Check the real 0.3.3 -> 0.5.0 boundary. Supply two trusted, pristine Windows ZIPs."""
 import hashlib, secrets, shutil, sqlite3, subprocess, sys, tempfile
 from contextlib import closing
 from pathlib import Path
@@ -49,13 +49,13 @@ def check(older,current):
             assert not active["duplicateBills"]
         finally:terminate_server(proc)
         assert fingerprint(source)==original
-        checkpoint,=list((new/"Books").glob("Before-Alder-040-*.sqlite3"))
+        checkpoint,=list((new/"Books").glob("Before-Alder-050-*.sqlite3"))
         with closing(sqlite3.connect(checkpoint)) as c:
             assert c.execute("PRAGMA user_version").fetchone()[0]==2
             assert c.execute("select count(*) from files").fetchone()[0]==1
         with closing(sqlite3.connect(db)) as c:
-            assert c.execute("PRAGMA user_version").fetchone()[0]==3
-        print("PASS format 2 checkpoint and upgrade to format 3. Company history, draft and attachment preserved.")
+            assert c.execute("PRAGMA user_version").fetchone()[0]==4
+        print("PASS format 2 checkpoint and upgrade to format 4. Company history, draft and attachment preserved.")
         older_copy=extract("unsupported writer",older)
         child=older_copy/"Books/Alder.sqlite3"
         shutil.copyfile(db,child)
@@ -80,7 +80,7 @@ def check(older,current):
             assert api("download",book=book,id=file["id"])["bytes"]=="JVBERi0xLjQgdGVzdA=="
         finally:terminate_server(proc)
         assert not list((fresh/"Books").glob("Before-*"))
-        print("PASS returned copy reopened in 0.4.0 with one $100 bill 001, original evidence, correct liability and no second migration.")
+        print("PASS returned copy reopened in 0.5.0 with one $100 bill 001, original evidence, correct liability and no second migration.")
 
 
 if __name__=="__main__":
