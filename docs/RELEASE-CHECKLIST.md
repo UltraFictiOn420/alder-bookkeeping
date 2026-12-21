@@ -14,8 +14,8 @@ The 20 December 2026 independent review of 0.4.1 sets the retest scope. The foll
 | F08, F09 | Reverse latest active payroll before remittance, verify hours and leave, then inspect a split-cycle credit. An explicit per-payment policy remains available. |
 | F10, F11 | Correct a rejected journal and submit once. Check compact layout and repeat company, period, currency and headings on every printed page. |
 | F13 | Format 4 requires 0.5.0. Preserve a separate checkpoint and test downgrade refusal on a disposable copy. |
-| F14 | Open. Unencrypted data and backups. No production privacy or access assurance. |
-| F15 | Partial. SQL balance aggregation and journal lookup index. Full state still loads. Repeat large-book timings independently. |
+| F14 | Open. Unencrypted data and backups. See the [file inventory and recovery exercise](RECOVERY-TRIAL.md). No production privacy or access assurance. |
+| F15 | Opening a book with 20,000 or more lines shows Quick view. Check the bank, period profit, trial controls, ledger and audit pages in both directions. Verify the full workspace separately for exports. Full workspace still loads the entire history. |
 | F16 | Check the visible task count against the live list, handbook, payroll scope and upgrade instructions. |
 | F18 | Follow the Québec manual deduction guidance and recheck unsupported cases. |
 

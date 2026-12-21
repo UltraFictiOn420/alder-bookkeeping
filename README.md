@@ -2,6 +2,10 @@
 
 **Windows x64 · Fictional data only · Development candidate**
 
+**[Download Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/artifacts/17402670600)** · [File checksum](docs/0.5.0.sha256) · [Windows checks](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851)
+
+Sign in with a GitHub account that can read this private project. Save and extract the whole ZIP. The workflow retains this download for 90 days subject to repository settings. A separate [source snapshot](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb) remains available for rebuilding.
+
 Use the [Sage 50 Canada guide](docs/TRANSFER.md) and the [retest matrix](docs/RELEASE-CHECKLIST.md). See [build and test instructions](docs/TESTING.md). The source archive excludes Windows binaries and the bundled Python runtime.
 
 1. Choose **Import from Sage 50** on the welcome screen or in the business switcher.
@@ -13,7 +17,7 @@ The application, backups, opening schedules and exports are unencrypted. The opt
 
 ## Start with a practice company
 
-1. Use **Alder-Bookkeeping-0.5.0-Portable-Windows-x64-local.zip** from a successful Windows build, or [build the portable edition from this source](docs/TESTING.md). GitHub's source archives omit the runtime and launcher binaries.
+1. Use the Windows ZIP linked above, or [build the portable edition from this source](docs/TESTING.md). GitHub's source archives omit the runtime and launcher binaries.
 2. Extract the **whole ZIP** into a new, writable folder on a trusted PC or USB drive. Open **Alder Portable** and double-click **Alder Books.exe**. Keep the small launcher window open.
 3. Create a local login. Choose **Practice** and select a business. On **Overview**, choose **Run payroll** to review the five employees, hours and deductions. After posting, open a pay stub, review the next shift and choose **Prepare next payday**.
 4. Use **Ctrl+K** to find records, tools and help. Press **F1** for guidance inside a form. The searchable offline handbook is included in the ZIP.
@@ -22,6 +26,10 @@ The application, backups, opening schedules and exports are unencrypted. The opt
 **Keeping older books?** In the old launcher, choose **Save copy**, then **Back up & exit**. Preserve the original folder. Follow [Start Here](packaging/Start-Here.txt) before starting the new version. Versions 0.4.0 and 0.4.1 share ledger format 3. All earlier formats require conversion on a copy. [Recovery instructions](packaging/Recovery.txt)
 
 **Using an earlier practice company?** Choose **Open a stocked copy**, then **Start practice**. This creates a separate book. Your earlier entries and lessons remain in the original. **Reset practice** archives a book.
+
+## Opening a larger company
+
+For 20,000 ledger lines or more, Quick view displays bank balances, profit for the period, debit and credit totals and 100 ledger or audit records per page. Search by memo, journal or account, change the sort direction, or revise the dates and refresh. The audit trail includes all dates. **Open full workspace** loads all details for posting, printing and complete exports.
 
 ## What's ready on day one
 
@@ -65,6 +73,6 @@ The application source lives in [App](App). For a development run, use Python 3.
 python -B App/run.py --db scratch/practice.sqlite3 --port 0 --open --daily
 ~~~
 
-[Build and test instructions](docs/TESTING.md) · [Release checksums](SHA256SUMS.txt) · [1.0 checklist](docs/RELEASE-CHECKLIST.md) · [Source history](docs/HISTORY.md) · [Reporting a concern](SECURITY.md) · [Contributing](App/CONTRIBUTING.md)
+[Build and test instructions](docs/TESTING.md) · [Previous release checksums](SHA256SUMS.txt) · [1.0 checklist](docs/RELEASE-CHECKLIST.md) · [Source history](docs/HISTORY.md) · [Reporting a concern](SECURITY.md) · [Contributing](App/CONTRIBUTING.md)
 
 Alder is licensed under [AGPL-3.0-or-later](LICENSE). See the [full licence](COPYING), [icon attribution](App/licenses/Lucide.txt) and [runtime notices](packaging/notices).

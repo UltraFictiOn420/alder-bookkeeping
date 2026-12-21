@@ -1,0 +1,439 @@
+Alder Bookkeeping 0.5.0
+Windows x64 / evaluation with fictional data
+
+Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip
+SHA-256 0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545
+
+Run 50714959851 / regression / success
+https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/job/156493890744
+b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb
+test_F01_all_orders (tests.test_review_041.Review.test_F01_all_orders) ... ok
+test_F01_legacy_excess_blocks_closing (tests.test_review_041.Review.test_F01_legacy_excess_blocks_closing) ... ok
+test_F02_partial (tests.test_review_041.Review.test_F02_partial) ... ok
+test_F03_live_answer (tests.test_review_041.Review.test_F03_live_answer) ... ok
+test_F04_occurrences (tests.test_review_041.Review.test_F04_occurrences) ... ok
+test_F05_crossed_matching (tests.test_review_041.Review.test_F05_crossed_matching) ... ok
+test_F06_both_sides (tests.test_review_041.Review.test_F06_both_sides) ... ok
+test_F07_partial_and_credit (tests.test_review_041.Review.test_F07_partial_and_credit) ... ok
+test_F08_F09_void_and_split (tests.test_review_041.Review.test_F08_F09_void_and_split) ... ok
+test_F12_physical_return (tests.test_review_041.Review.test_F12_physical_return) ... ok
+test_F17_recovery_and_zero_cash (tests.test_review_041.Review.test_F17_recovery_and_zero_cash) ... ok
+test_bad_schedules_are_atomic (tests.test_transfer.Migration.test_bad_schedules_are_atomic) ... ok
+test_balance_and_use (tests.test_transfer.Migration.test_balance_and_use) ... ok
+test_mask_archive_and_reapply (tests.test_transfer.Migration.test_mask_archive_and_reapply) ... ok
+test_recheck_exact_inputs (tests.test_transfer.Migration.test_recheck_exact_inputs) ... ok
+test_unknowns_dates_and_headings (tests.test_transfer.Migration.test_unknowns_dates_and_headings) ... ok
+test_pages (tests.test_windows.Paging.test_pages) ... ok
+Ran 17 tests in 7.397s
+OK
+Seed seconds 3.78
+PASS ledger first page bytes 9360 seconds 0.093
+PASS audit first page bytes 12613 seconds 0.094
+Login through visible balances ms 835
+PASS 100,000 journals, browser ledger and audit pages, no full state requested
+PASS Studio
+PASS Retail
+PASS Consulting
+PASS Construction
+PASS Restaurant
+PASS E-commerce
+PASS Manufacturing
+PASS Rental
+PASS Professional
+PASS Heating & plumbing
+PASS Bakery & cafés
+PASS Farm equipment repair
+PASS Landscape & snow
+PASS Freight & logistics
+PASS Mountain hospitality
+Reopened 15 balanced books with all checks complete. Parsed 345 PDFs.
+PASS employee roster, approved hours, pay run, stub, amount and accent search, destinations, help, preserved draft
+PASS Canadian update export, review, installation, auto payroll, cheque layout, practice printing, confirmation and void
+PASS quote totals and invoice conversion, line search, contact update, transfer
+PASS • tax proposal and approval, journal import, reconciliation, loan, authentication, practice, sales, settlement, journal, reporting, CSV, lessons, import, client isolation, mobile layout
+PASS later receipts, cutoff, time review, statement and final lock
+PASS locked company recovery
+PASS attention filters, two incomplete documents saved, no posting
+PASS restart, restore, review, back, post, discard, mandatory bank conflict review
+PASS employee raise, split rate preview, adjusted one-day salary preview
+PASS keyboard sort both directions, totals last, focus retained, mobile drawer
+PASS every PDF page identified, 60 lines once each, final total, no internal evidence
+PASS two browser sessions, reject late $999 journal then refresh and sign
+PASS 15-day terms, leap day, manual override, reset, private unfinished journal after reload
+PASS 501 equal candidate rows, 50 choices, scoped search and selection. Banking ready ms 310
+PASS grouped deposit and fee, manifest, formatted money filter, fixed total and CSV provenance
+PASS Alberta exercise in Chrome, cash and payables agree, compact sales at 390 px
+PASS narrow purchase alert, cancel and resume, bad file recovery, evidence on original bill
+PASS distinct owner and bookkeeper sessions. March invoice blocked approval, April left it usable.
+PASS reopened owner approval, two clerk invoices, receipt bytes, no extra expense or draft
+PASS CAD 2021 12 months reopened / retained 1078.92
+PASS CAD 2022 12 months reopened / retained 2339.28
+PASS CAD 2023 12 months reopened / retained 3781.08
+PASS CAD 2024 12 months reopened / retained 5404.32
+PASS CAD 2025 12 months reopened / retained 7209.00
+PASS USD 2021 12 months reopened / retained 1078.92
+PASS USD 2022 12 months reopened / retained 2339.28
+PASS USD 2023 12 months reopened / retained 3781.08
+PASS USD 2024 12 months reopened / retained 5404.32
+PASS USD 2025 12 months reopened / retained 7209.00
+PASS 120 monthly comparisons after close and reopen. Fictional rates only.
+
+Run 50714966990 / verify / success
+https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714966990/job/156493886333
+a76688fb4fa2defe34563245016dbe16556e97f2
+PASS correct links
+PASS move receipt
+PASS partial credit and supplier refund
+PASS linked corrections, cash, supplier credit closure, 82 hours covered and all journals verified
+Python standard library files: 386
+Testing App/tests/upgrade_050.py
+PASS 040.zip preserved records, checkpoint, reopen, older reader refused, both copies unchanged
+PASS 041.zip preserved records, checkpoint, reopen, older reader refused, both copies unchanged
+Testing App/tests/upgrade_041.py
+PASS 0.4.0 practice upgrade, preserved two original books, draft work, lessons and isolated client. Both new payroll batches survived restart.
+Testing App/tests/upgrade_040.py
+PASS format 2 checkpoint and upgrade to format 4. Company history, draft and attachment preserved.
+PASS 0.3.3 refused the upgraded file and left every byte intact.
+PASS returned copy reopened in 0.5.0 with one $100 bill 001, original evidence, correct liability and no second migration.
+PASS employee roster, approved hours, pay run, stub, amount and accent search, destinations, help, preserved draft
+PASS Canadian update export, review, installation, auto payroll, cheque layout, practice printing, confirmation and void
+PASS quote totals and invoice conversion, line search, contact update, transfer
+PASS • tax proposal and approval, journal import, reconciliation, loan, authentication, practice, sales, settlement, journal, reporting, CSV, lessons, import, client isolation, mobile layout
+PASS desktop controller launch, app in Chrome, Back up & exit button
+PASS archived, reset and reopened Studio
+PASS archived, reset and reopened Retail
+PASS archived, reset and reopened Consulting
+PASS archived, reset and reopened Construction
+PASS archived, reset and reopened Restaurant
+PASS archived, reset and reopened E-commerce
+PASS archived, reset and reopened Manufacturing
+PASS archived, reset and reopened Rental
+PASS archived, reset and reopened Professional
+PASS archived, reset and reopened Heating & plumbing
+PASS archived, reset and reopened Bakery & cafés
+PASS archived, reset and reopened Farm equipment repair
+PASS archived, reset and reopened Landscape & snow
+PASS archived, reset and reopened Freight & logistics
+PASS archived, reset and reopened Mountain hospitality
+
+Run 50714959851 / test / success
+https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/job/156493891176
+b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb
+Guides 110 Both regions 389 Canadian 380 US 378
+Verified 147 source files, templates, guide and notices.
+PASS file upload, undo, sample mapping, totals, source search, report download and single-click correction
+PASS archive, two checkpoints, posted transfer and corrected entry after restart
+PASS General ledger 45 identified pages
+PASS Trial balance 1 identified pages
+PASS Employee earnings 3 identified pages
+PASS Tax working paper 5 identified pages
+PASS Leave activity 5 identified pages
+Guides 110 Both regions 389 Canadian 380 US 378
+Verified 147 source files, templates, guide and notices.
+Python standard library files: 386
+Verified 170 archive entries. SHA-256 0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545
+Ran 145 tests in 136.047s
+OK
+PASS Windows executable, isolated runtime, loopback HTTP, manual backup and shutdown
+PASS account, ledger, evidence, learning progress, backup, duplicate-instance guard
+PASS draft backup, portability and company separation
+PASS second location, fresh sign-in, balance, evidence bytes and lesson progress preserved
+PASS Windows executable, isolated runtime, loopback HTTP, manual backup and shutdown
+PASS refuses to silently create a blank replacement for missing books
+PASS manual entries, all links, multiword search, reset, mobile
+Verified 147 source files, templates, guide and notices.
+Verified 170 archive entries. SHA-256 0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545
+PASS file upload, undo, sample mapping, totals, source search, report download and single-click correction
+PASS archive, two checkpoints, posted transfer and corrected entry after restart
+PASS General ledger 45 identified pages
+PASS Trial balance 1 identified pages
+PASS Employee earnings 3 identified pages
+PASS Tax working paper 5 identified pages
+PASS Leave activity 5 identified pages
+Exercise Studio Invoice
+Exercise Studio Bill
+Exercise Studio Expense
+Exercise Studio remit
+Exercise Studio taxpayment
+Exercise Studio receive
+Exercise Studio consume
+Exercise Studio repay
+Exercise Studio depreciate
+Exercise Studio budget
+Exercise Studio transfer
+Exercise Studio journal
+Exercise Studio import
+Exercise Studio journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Studio
+Exercise Retail Invoice
+Exercise Retail Bill
+Exercise Retail Expense
+Exercise Retail remit
+Exercise Retail taxpayment
+Exercise Retail receive
+Exercise Retail consume
+Exercise Retail repay
+Exercise Retail depreciate
+Exercise Retail budget
+Exercise Retail transfer
+Exercise Retail journal
+Exercise Retail import
+Exercise Retail journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Retail
+Exercise Consulting Invoice
+Exercise Consulting Bill
+Exercise Consulting Expense
+Exercise Consulting remit
+Exercise Consulting taxpayment
+Exercise Consulting receive
+Exercise Consulting consume
+Exercise Consulting repay
+Exercise Consulting depreciate
+Exercise Consulting budget
+Exercise Consulting transfer
+Exercise Consulting journal
+Exercise Consulting import
+Exercise Consulting journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Consulting
+Exercise Construction Invoice
+Exercise Construction Bill
+Exercise Construction Expense
+Exercise Construction remit
+Exercise Construction taxpayment
+Exercise Construction receive
+Exercise Construction consume
+Exercise Construction repay
+Exercise Construction depreciate
+Exercise Construction budget
+Exercise Construction transfer
+Exercise Construction journal
+Exercise Construction import
+Exercise Construction journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Construction
+Exercise Restaurant Invoice
+Exercise Restaurant Bill
+Exercise Restaurant Expense
+Exercise Restaurant remit
+Exercise Restaurant taxpayment
+Exercise Restaurant receive
+Exercise Restaurant consume
+Exercise Restaurant repay
+Exercise Restaurant depreciate
+Exercise Restaurant budget
+Exercise Restaurant transfer
+Exercise Restaurant journal
+Exercise Restaurant import
+Exercise Restaurant journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Restaurant
+Exercise E-commerce Invoice
+Exercise E-commerce Bill
+Exercise E-commerce Expense
+Exercise E-commerce remit
+Exercise E-commerce taxpayment
+Exercise E-commerce receive
+Exercise E-commerce consume
+Exercise E-commerce repay
+Exercise E-commerce depreciate
+Exercise E-commerce budget
+Exercise E-commerce transfer
+Exercise E-commerce journal
+Exercise E-commerce import
+Exercise E-commerce journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs E-commerce
+Exercise Manufacturing Invoice
+Exercise Manufacturing Bill
+Exercise Manufacturing Expense
+Exercise Manufacturing remit
+Exercise Manufacturing taxpayment
+Exercise Manufacturing receive
+Exercise Manufacturing consume
+Exercise Manufacturing repay
+Exercise Manufacturing depreciate
+Exercise Manufacturing budget
+Exercise Manufacturing transfer
+Exercise Manufacturing journal
+Exercise Manufacturing import
+Exercise Manufacturing journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Manufacturing
+Exercise Rental Invoice
+Exercise Rental Bill
+Exercise Rental Expense
+Exercise Rental remit
+Exercise Rental taxpayment
+Exercise Rental receive
+Exercise Rental consume
+Exercise Rental repay
+Exercise Rental depreciate
+Exercise Rental budget
+Exercise Rental transfer
+Exercise Rental journal
+Exercise Rental import
+Exercise Rental journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Rental
+Exercise Professional Invoice
+Exercise Professional Bill
+Exercise Professional Expense
+Exercise Professional remit
+Exercise Professional taxpayment
+Exercise Professional receive
+Exercise Professional consume
+Exercise Professional repay
+Exercise Professional depreciate
+Exercise Professional budget
+Exercise Professional transfer
+Exercise Professional journal
+Exercise Professional import
+Exercise Professional journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Professional
+Exercise Heating & plumbing Invoice
+Exercise Heating & plumbing Bill
+Exercise Heating & plumbing Expense
+Exercise Heating & plumbing remit
+Exercise Heating & plumbing taxpayment
+Exercise Heating & plumbing receive
+Exercise Heating & plumbing consume
+Exercise Heating & plumbing repay
+Exercise Heating & plumbing depreciate
+Exercise Heating & plumbing budget
+Exercise Heating & plumbing transfer
+Exercise Heating & plumbing journal
+Exercise Heating & plumbing import
+Exercise Heating & plumbing journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Heating & plumbing
+Exercise Bakery & cafés Invoice
+Exercise Bakery & cafés Bill
+Exercise Bakery & cafés Expense
+Exercise Bakery & cafés remit
+Exercise Bakery & cafés taxpayment
+Exercise Bakery & cafés receive
+Exercise Bakery & cafés consume
+Exercise Bakery & cafés repay
+Exercise Bakery & cafés depreciate
+Exercise Bakery & cafés budget
+Exercise Bakery & cafés transfer
+Exercise Bakery & cafés journal
+Exercise Bakery & cafés import
+Exercise Bakery & cafés journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Bakery & cafés
+Exercise Farm equipment repair Invoice
+Exercise Farm equipment repair Bill
+Exercise Farm equipment repair Expense
+Exercise Farm equipment repair remit
+Exercise Farm equipment repair taxpayment
+Exercise Farm equipment repair receive
+Exercise Farm equipment repair consume
+Exercise Farm equipment repair repay
+Exercise Farm equipment repair depreciate
+Exercise Farm equipment repair budget
+Exercise Farm equipment repair transfer
+Exercise Farm equipment repair journal
+Exercise Farm equipment repair import
+Exercise Farm equipment repair journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Farm equipment repair
+Exercise Landscape & snow Invoice
+Exercise Landscape & snow Bill
+Exercise Landscape & snow Expense
+Exercise Landscape & snow remit
+Exercise Landscape & snow taxpayment
+Exercise Landscape & snow receive
+Exercise Landscape & snow consume
+Exercise Landscape & snow repay
+Exercise Landscape & snow depreciate
+Exercise Landscape & snow budget
+Exercise Landscape & snow transfer
+Exercise Landscape & snow journal
+Exercise Landscape & snow import
+Exercise Landscape & snow journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Landscape & snow
+Exercise Freight & logistics Invoice
+Exercise Freight & logistics Bill
+Exercise Freight & logistics Expense
+Exercise Freight & logistics remit
+Exercise Freight & logistics taxpayment
+Exercise Freight & logistics receive
+Exercise Freight & logistics consume
+Exercise Freight & logistics repay
+Exercise Freight & logistics depreciate
+Exercise Freight & logistics budget
+Exercise Freight & logistics transfer
+Exercise Freight & logistics journal
+Exercise Freight & logistics import
+Exercise Freight & logistics journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Freight & logistics
+Exercise Mountain hospitality Invoice
+Exercise Mountain hospitality Bill
+Exercise Mountain hospitality Expense
+Exercise Mountain hospitality remit
+Exercise Mountain hospitality taxpayment
+Exercise Mountain hospitality receive
+Exercise Mountain hospitality consume
+Exercise Mountain hospitality repay
+Exercise Mountain hospitality depreciate
+Exercise Mountain hospitality budget
+Exercise Mountain hospitality transfer
+Exercise Mountain hospitality journal
+Exercise Mountain hospitality import
+Exercise Mountain hospitality journalPreview
+PASS 14 prefilled exercises through posting or save
+PASS second prepared payroll, time approval, receipt, supplier payment and resumed invoice
+PASS payroll, preview and stubs Mountain hospitality
+PASS reopened 15 companies, all posted payroll runs and statements, balanced ledgers, customer and vendor payments.
+
+Run 50716006065 / verify / success
+https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50716006065/job/156497214460
+6264f17fe9fef4b6fdb032e44e3dad011fca707a
+Verified ZIP SHA-256 0A7FB860291E72A5FBFF6762240DDFD25735DCE314430DDAE9849E2DB8DBD545
+Download bytes 8680984
+Guides 110 Both regions 389 Canadian 380 US 378
+Verified 147 source files, templates, guide and notices.
+Verified 170 archive entries. SHA-256 0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545
+PASS Windows executable, isolated runtime, loopback HTTP, manual backup and shutdown
+PASS account, ledger, evidence, learning progress, backup, duplicate-instance guard
+PASS draft backup, portability and company separation
+PASS second location, fresh sign-in, balance, evidence bytes and lesson progress preserved
+PASS Windows executable, isolated runtime, loopback HTTP, manual backup and shutdown
+PASS refuses to silently create a blank replacement for missing books
+Python standard library files: 386
+Testing App/tests/upgrade_050.py
+PASS 040.zip preserved records, checkpoint, reopen, older reader refused, both copies unchanged
+PASS 041.zip preserved records, checkpoint, reopen, older reader refused, both copies unchanged
+Testing App/tests/upgrade_041.py
+PASS 0.4.0 practice upgrade, preserved two original books, draft work, lessons and isolated client. Both new payroll batches survived restart.
+Testing App/tests/upgrade_040.py
+PASS format 2 checkpoint and upgrade to format 4. Company history, draft and attachment preserved.
+PASS 0.3.3 refused the upgraded file and left every byte intact.
+PASS returned copy reopened in 0.5.0 with one $100 bill 001, original evidence, correct liability and no second migration.
+PASS employee roster, approved hours, pay run, stub, amount and accent search, destinations, help, preserved draft
+PASS Canadian update export, review, installation, auto payroll, cheque layout, practice printing, confirmation and void
+PASS quote totals and invoice conversion, line search, contact update, transfer
+PASS • tax proposal and approval, journal import, reconciliation, loan, authentication, practice, sales, settlement, journal, reporting, CSV, lessons, import, client isolation, mobile layout
+PASS desktop controller launch, app in Chrome, Back up & exit button
+

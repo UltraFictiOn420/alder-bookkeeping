@@ -26,7 +26,7 @@ Open **Practice** and choose any company. The five people in its next payroll al
 | Operations | 3 stocked items, 2 depreciating assets, 6 loan instalments and 35 budget entries | Receive stock, issue a few units and check the carrying value. |
 | Tax and review | 2 sample sales tax payments, 2 scheduled items, 2 unfinished entries and 23 supporting PDFs including the offer letters | Trace a receipt to the original purchase or compare a remittance with the ledger. |
 
-The Practice centre offers 20 tasks and 14 prepared entries. The examples open the ordinary forms with editable values. Saving a budget or importing a statement has a different effect from posting a journal. Use **Ctrl+K** to find records and **F1** to get help inside a form.
+The Practice centre offers 21 tasks and 14 prepared entries. The examples open the ordinary forms with editable values. Saving a budget or importing a statement has a different effect from posting a journal. Use **Ctrl+K** to find records and **F1** to get help inside a form.
 
 ## Compare the companies
 

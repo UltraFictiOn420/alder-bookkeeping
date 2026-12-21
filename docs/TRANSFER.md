@@ -27,7 +27,7 @@ Additional schedules use the headers below. The wizard provides templates. Copy 
 | Journal history | reference,date,kind,description,account,debit,credit,dimension |
 | Bank statement | date,description,amount,reference |
 
-- Enter outstanding amounts only for unpaid invoices and bills. The bank statement is for matching. Opening balances come from the trial or complete journal movements. Never enter the same balances again as an opening journal.
+- Enter outstanding amounts only for unpaid invoices and bills. The issue date stays visible. The amount shown for an opening item is the unpaid amount on the transfer date, which may differ from the face value. The bank statement is for matching. Opening balances come from the trial or complete journal movements. Never enter the same balances again as an opening journal.
 - The inventory list identifies items. The stock schedule supplies quantities and values. Check physical units and cost.
 - Employee records without matching pay setup remain pending. Verify prior pay, leave hours, elections, payroll liabilities and year-to-date limits separately. Prior payroll rows are reference data. They do not establish validated tax settings.
 - Check each journal balances, then compare every account with the independent trial balance. Original journal lines remain searchable. The opening posting avoids double counting. Previous reconciliations, attachments, loan and depreciation schedules, currency conversions and filing history require separate work.

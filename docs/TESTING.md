@@ -1,6 +1,35 @@
-# Alder 0.5.0 candidate verification
+# Alder 0.5.0 Windows evaluation
 
-The earlier [30 workflow checks](earlier-workflows-0.5.0.txt) ran on a pre-package development copy with fictional records. The log is not a result for a rebuilt ZIP. Re-created cases from the independent report are in App/tests/test_review_041.py. Record the finished archive hash and preserve all logs before accepting a package.
+[Portable ZIP](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851/artifacts/17402670600) · [Digest](0.5.0.sha256) · [Selected test log](verification-0.5.0.txt) · [Release checks](RELEASE-CHECKLIST.md)
+
+The Windows build ran from [this source revision](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb). The private GitHub artifacts require an authorized sign-in. Keep a local copy before the retention period ends.
+
+| Check | Observed result |
+|---|---|
+| [Application suite and portable launcher](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851) | 145 tests passed. An isolated launch, Save copy, duplicate-instance prevention, a second folder and missing-book protection passed. |
+| Sage 50 Canada | A Windows-1252 text file imported and undo archived the rehearsal. A 13-file CAD practice company then balanced to $9,070 on both sides. Two checkpoints survived restart. Browser checks covered source search, opening-item labels and a downloaded report. |
+| [Accounting, payroll and paging](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851) | 17 targeted tests passed. These overlap the application suite. The cases cover every order of three remittances, split and cancelled payroll, a changing revenue answer, bank decisions and dated corrections. |
+| [Corrections in Chrome](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714966990) | Moved a payment without moving cash twice, corrected a pair of matches, processed a partial credit, refunded a supplier credit and finished Jamie’s 82 hours. Verified the final ledger. |
+| Stocked company walkthroughs | 15 businesses, 14 examples each, 210 exercise postings or saves. Two prepared pay runs per company. Reopened each with 14 payrolls and 62 pay statements. |
+| Practice controls | Month-end checks and reopening passed in all 15. Read 345 sample PDFs. Reset each company and verified its untouched archive and new 12-run, 52-statement dataset. |
+| Report printing | 45 general ledger pages, one trial balance page, three earnings pages, five tax pages and five leave pages. The check read company, report, currency, dates and page numbers in the rendered output. |
+| Longer history | 120 monthly comparisons across two five-year companies. These are synthetic book checks, with fictional rates. |
+| Large-book opening | 100,000 journals and 200,000 lines. Bank and annual profit both $25,000. The first ledger page was 9,360 bytes and first audit page 12,613 bytes. Chrome reached balances in 835 ms in this run. This is one hosted Windows observation. Full workspace costs and physical USB speeds remain unmeasured. |
+| [Format upgrades and desktop](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714966990) | 0.3.3, 0.4.0 and 0.4.1 source fixtures with a common isolated runtime. Earlier readers refused converted disposable copies. The Windows controller, Chrome and Back up & exit passed. |
+| [Fresh download](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50716006065) | Retrieved the exact artifact on a new Windows worker. Digest, source files, launcher, backups, old reader tests and controlled exit passed. |
+
+The [30 earlier workflow checks](earlier-workflows-0.5.0.txt) ran on a pre-package development copy. They are separate from this ZIP. Cases from the 0.4.1 PDF were recreated in App/tests/test_review_041.py. The review companion ZIP did not run here. The older readers are rebuilt from pinned private source commits. These are not the original released ZIP files.
+
+The direct reader has only synthetic checks. A live Sage system, real payroll validation, bank stock, physical printers, device-level security and cross-device recovery remain outside the verified scope. Use fictional records.
+
+## Check the exact download
+
+~~~powershell
+$zip = '.\Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip'
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne '0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545') { throw 'Unexpected Alder archive' }
+~~~
+
+## Rebuild and test on Windows
 
 Use 64-bit Windows CPython 3.12, the .NET Framework 64-bit C# compiler, Node 22 or later, Playwright for Node, Chrome and pypdf. Install these on the build machine only. The portable edition includes its own runtime.
 
@@ -16,7 +45,7 @@ python -B tools/ui-test.py $archive
 Get-FileHash -Algorithm SHA256 $archive
 ~~~
 
-The builder regenerates the handbook, validates source checksums, compiles the Windows tools, runs unit tests and exercises an unpacked copy. Null digest entries refer to generated files. Only a frozen release with a published checksum can use --verify. Run the following on disposable copies with trusted prior ZIPs.
+The builder regenerates the handbook, validates source checksums, compiles the Windows tools, runs unit tests and exercises an unpacked copy. Null digest entries refer to generated files. Use --check-build to compare this candidate against its source and check its separate 0.5.0 digest as shown above. The --verify option is reserved for release archives recorded in SHA256SUMS.txt. Run the following on disposable copies with trusted prior ZIPs.
 
 ~~~powershell
 python -B App/tests/upgrade_050.py $v40 $v41 $archive
@@ -25,7 +54,7 @@ python -B App/tests/upgrade_040.py $v33 $archive
 python -B App/tests/upgrade_current.py $v31 $v32 $archive
 ~~~
 
-Use the earlier release's additional upgrade cases, browser tests and long history comparisons below for the full evaluation. Recheck the separate review evidence, all 15 examples, resets, backup and restore. The final packaged evaluation and independent retest remain pending until a candidate passes.
+Use the earlier release's additional upgrade cases, browser tests and long history comparisons below for the full evaluation. Use independent review on a fresh copy. Keep the pre-upgrade ledger separate.
 
 ---
 
