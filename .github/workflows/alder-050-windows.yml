@@ -1,0 +1,66 @@
+name: Alder 0.5.0 Windows evaluation
+on:
+  push:
+    branches: ['migration/0.5.0']
+    paths:
+      - 'App/**'
+      - 'tools/**'
+      - 'packaging/**'
+      - '.github/workflows/alder-050-windows.yml'
+permissions:
+  contents: read
+concurrency:
+  group: alder-050-evaluation
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test-only dependencies
+        run: |
+          python -m pip install --disable-pip-version-check pypdf==5.9.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - name: Exercise new accounting and transfer cases
+        working-directory: App
+        run: python -B -m unittest -v tests.test_review_041 tests.test_transfer
+      - name: Compile launchers, run suite and exercise isolated portable runtime
+        run: python -B tools/portable.py --build
+      - name: Check offline handbook
+        run: node tools/manual-test.cjs
+      - name: Rehearse transfers and check every printed page
+        run: |
+          $archive = (Get-Item dist/*-local.zip).FullName
+          python -B tools/portable.py --check-build $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B App/tests/regression/transfer.py --zip $archive
+      - name: Check source attachments, payroll and practice companies
+        run: |
+          python -B tools/check-practice.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archive = (Get-Item dist/*-local.zip).FullName
+          python -B App/tests/regression/practice.py --all --zip $archive
+      - name: Save tested evaluation ZIP and digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: Alder-0.5.0-evaluation
+          path: |
+            dist/*-local.zip
+            dist/*-local.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
