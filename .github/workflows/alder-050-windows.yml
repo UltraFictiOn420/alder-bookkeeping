@@ -35,34 +35,72 @@ jobs:
           python -m pip install --disable-pip-version-check pypdf==5.9.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
-      - name: Exercise new accounting and transfer cases
-        working-directory: App
-        run: python -B -m unittest -v tests.test_review_041 tests.test_transfer
-      - name: Compile launchers, run suite and exercise isolated portable runtime
+      - name: Verify candidate source and exercise transfer UI
         run: |
-          Get-ChildItem -Path "$env:pythonLocation\DLLs\*crypto*" -Name
-          python -B -u tools/portable.py --build
+          python -B tools/manual.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/portable.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B App/tests/regression/transfer.py
+      - name: Compile launchers, run suite and exercise isolated portable runtime
+        run: python -B -u tools/portable.py --build
       - name: Check offline handbook
         run: node tools/manual-test.cjs
-      - name: Rehearse transfers and check every printed page
+      - name: Check packaged transfers, print pages and practice
         run: |
           $archive = (Get-Item dist/*-local.zip).FullName
           python -B tools/portable.py --check-build $archive
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B App/tests/regression/transfer.py --zip $archive
-      - name: Check source attachments, payroll and practice companies
-        run: |
-          python -B tools/check-practice.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $archive = (Get-Item dist/*-local.zip).FullName
-          python -B App/tests/regression/practice.py --all --zip $archive
-      - name: Save tested evaluation ZIP and digest
-        uses: actions/upload-artifact@v4
+          python -B -u App/tests/regression/practice.py --all --zip $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -LiteralPath $archive -Destination "dist/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip"
+          Get-FileHash -LiteralPath $archive -Algorithm SHA256 | Format-List
+      - name: Save a single tested evaluation ZIP
+        uses: actions/upload-artifact@v7
         with:
-          name: Alder-0.5.0-evaluation
-          path: |
-            dist/*-local.zip
-            dist/*-local.zip.sha256
+          path: dist/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip
+          archive: false
           if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
+          retention-days: 90
+  regression:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install test-only dependencies
+        run: |
+          python -m pip install --disable-pip-version-check pypdf==5.9.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm install --no-save --no-audit --no-fund --ignore-scripts playwright@1.56.1
+      - name: Exercise migration, review fixes and paging
+        working-directory: App
+        run: python -B -m unittest -v tests.test_review_041 tests.test_transfer tests.test_windows
+      - name: Check a 100,000 journal company
+        run: python -B -u App/tests/regression/capacity.py
+      - name: Reopen sample companies and review attachments
+        run: python -B -u tools/check-practice.py
+      - name: Test browser workflows and monthly controls
+        working-directory: App
+        run: |
+          node tests/browser.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tests/regression/check.py . --browser
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($name in @('controls','extended','journey','phase_a','five_years')) {
+            python -B -u "tests/regression/$name.py"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }

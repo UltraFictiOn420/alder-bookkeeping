@@ -53,7 +53,7 @@ export function payHeader(p){
  return full(`<div class="trainingPay"><span class="trainLabel">Practice register  /  ${h(S.data.book.currency)}</span>
  <div class="spread"><h3>${range(p)}</h3><b>Pay on ${date(p.day,true)}</b></div>
  <div class="payTotal" aria-live="polite"></div>
- <p>${automatic?'Using the employee elections and Canadian tables in this copy.':'Deductions and contributions come from a fictional sample register.'} Review each person below. You can adjust the run before posting.</p></div>`)+
+ <p>${p.remaining?'Split period. Enter the verified remaining deductions and check leave before posting.':automatic?'Using the employee elections and Canadian tables in this copy.':'Deductions and contributions come from a fictional sample register.'} Review each person below. You can adjust the run before posting.</p></div>`)+
  hidden('start',p.start)+hidden('end',p.end)+hidden('day',p.day)
 }
 export function payMember(x,body,checked){

@@ -40,3 +40,14 @@
 }
 
 
+
+main.quickBooks{display:block;position:static;width:min(1280px,100%);margin:0 auto;padding:clamp(16px,3vw,38px);height:auto;overflow:visible}
+.quickBooks .brand{color:var(--pine);padding:0}
+.quickBooks>.spread{margin:0 0 22px}
+.quickBooks form.row{display:flex;flex-flow:row wrap;align-items:flex-end;gap:12px}
+.quickBooks form label{flex:1 1 135px}
+.quickBooks .windowTotals{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:20px 0}
+.windowTotals section{display:grid;gap:5px;background:var(--pine);color:white;padding:18px;border-radius:13px}
+.windowTotals strong{font-size:21px;overflow-wrap:anywhere}
+.quickBooks .panel{padding:16px}
+.quickBooks .scroll{max-height:60vh;overflow:auto}

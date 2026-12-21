@@ -56,7 +56,7 @@ function report(name,k=''){
  S.report=name
  go('Reports',k)
 }
-async function reload(id=S.id){
+async function reload(id=S.id,fullBook=null){
  const session=await api('session')
  if(!session.user){
   sessionStorage.clear();S.data=null;S.id=null;S.session=session;S.page='Overview';close();render();automaticCheck();return
@@ -76,6 +76,16 @@ async function reload(id=S.id){
    S.range='custom'
   }
  }
+ if(selected?.large&&change&&!fullBook){
+  const {openWindow}=await import('./window.js')
+  const options={book:selected.id,start:S.start,end:S.end,mode:'ledger',direction:'desc',page:1,term:''}
+  const result=await api('ledgerWindow',options)
+  close();clearFind()
+  Object.assign(S,{session,id:null,data:null})
+  sessionStorage.setItem('alder-book-'+session.user.id,String(selected.id))
+  return openWindow(selected,options,result,(start,end)=>reload(selected.id,{start,end}))
+ }
+ if(fullBook?.start)Object.assign(S,{...fullBook,range:'custom'})
  let data=selected?await api('state',{book:selected.id,start:S.start,end:S.end}):null
  if(change&&data?.payday&&data.exercise){
   const last=data.payday.end.slice(0,7)===iso().slice(0,7)&&iso()>data.payday.end?iso():data.payday.end

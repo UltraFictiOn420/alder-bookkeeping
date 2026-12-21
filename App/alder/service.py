@@ -10,7 +10,8 @@ from .identity import membership
 
 
 def list_books(db, uid):
-    return rows(db,"""SELECT b.id,b.name,b.country,b.region,b.currency,b.practice,b.locked,m.role
+    return rows(db,"""SELECT b.id,b.name,b.country,b.region,b.currency,b.practice,b.locked,m.role,
+                   EXISTS(SELECT 1 FROM lines l WHERE l.book=b.id LIMIT 1 OFFSET 19999) AS large
                    FROM books b JOIN members m ON b.id=m.book WHERE m.actor=? AND b.archived=0 ORDER BY b.id""",uid)
 
 

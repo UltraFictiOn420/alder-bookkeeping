@@ -95,8 +95,9 @@ function browse(){
  `<div class="spread">${i?button('Page','Previous','link',i-40):'<span></span>'}${group.length?i+1:0}–${Math.min(group.length,i+40)} of ${group.length}${group.length>i+40?button('Page','Next','link',i+40):'<span></span>'}</div>`
 }
 async function report(done=false){
- reference=await api('transferExample')
- record=await api('transferReport')
+ const [sample,details]=await Promise.all([api('transferExample'),api('transferReport')])
+ reference=sample
+ record=details
  const open=evt('Transfer employee').filter(x=>!evt('Transfer linked').some(e=>e.parent===x.id))
  modal(done?'Transfer complete':'Transfer record',`<div class="moveBox"><div><b>${done?'New company created':'Original import summary'}</b><p>Backup in Books · ${h(record.backup)}</p></div>${button('Save','Save report')}</div>`+
  (open.length?fold('Finish employee setup',open.map(x=>button('Person',x.data.name,'outline small',x.id)).join(''),true):'')+
@@ -108,8 +109,8 @@ async function report(done=false){
 }
 export async function moveAction(a,v,el,reload,edit){
  if(a==='moveStart'){
-  data={files:[],name:'',cutoff:iso(),region:'AB',dateOrder:'ymd',structure:'Corporation',framework:'ASPE',city:'',fiscal:'1',mapping:{}}
   reference=await api('transferExample')
+  data={files:[],name:'',cutoff:iso(),region:'AB',dateOrder:'ymd',structure:'Corporation',framework:'ASPE',city:'',fiscal:'1',mapping:{}}
   source()
  }else if(a==='moveExample'){
   data={...data,name:'Willow Rim Cycles',cutoff:'2026-11-30',city:'Edmonton',structure:'Corporation',region:'AB',fiscal:'1',files:[...reference.files],mapping:{}}
@@ -160,7 +161,7 @@ export async function moveSubmit(el,reload){
   const r=await api('transferApply',{...data,verified:'yes',token:preview.token})
   const end=preview.cutoff
   $('#dialog').close()
-  await reload(r.book)
+  await reload(r.book,true)
   if(S.start>end||S.end<end){S.end=end;S.start=end.slice(0,4)+'-01-01';S.range='custom';await reload(r.book)}
   return report(true)
  }
@@ -175,4 +176,4 @@ document.addEventListener('change',e=>{
   addFiles(files).catch(showError)
  }
 })
-$('#dialog').addEventListener('close',()=>{if(!$('#dialog').open)data=preview=reference=record=null})
+$('#dialog').addEventListener('close',()=>{if(!$('#dialog').open)data=preview=record=null})

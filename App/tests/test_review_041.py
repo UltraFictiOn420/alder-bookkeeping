@@ -126,6 +126,8 @@ class Review(Case):
         for key in (q,p):
             self.do("cancelRun",id=key,ref="R"+str(key),day="2025-03-17",reason="Split correction")
         self.assertEqual(trial(self.c)["5500"],0)
+        prior=snapshot(self.c,dict(start="2025-03-01",end="2025-03-16"))
+        self.assertEqual([r[-2:] for r in prior["reports"]["Timesheets"]["rows"]],[["Paid","Approved"]]*2)
         g=self.do("payroll",name="Group",employee={"EI":"50"},employer={"EI":"50"},day="2025-03-18",ref="G",amount="900",bank="1000")["event"]
         self.do("cancelRun",id=g,ref="Void group",day="2025-03-19",reason="Correction")
         self.assertEqual(trial(self.c)["5500"],0)

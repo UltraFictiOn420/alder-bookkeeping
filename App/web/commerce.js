@@ -48,7 +48,7 @@ export function orderList(sale){
 function newOrder(kind){
  const sale=kind!=='Purchase order',list=eventList(sale?'Customer':'Supplier')
  if(!list.length)return modal('Add a contact first',note('Choose a trading party for this order.')+newBtn('contact','Add contact',sale?'Customer':'Supplier'))
- form('order','New '+kind.toLowerCase(),hidden('kind',kind)+select('contact',sale?'Customer':'Supplier',list)+input('ref',kind+' reference')+when()+input('expires',kind==='Quote'?'Valid until':'Expected delivery',dateIn(30),'date')+input('memo','Description')+select('currency','Currency',S.session.currencies,S.data.book.currency)+full(field('tag','Project / department'))+full(controls(sale))+full(note('This document is before tax. It creates no journal. Confirm tax and exchange rates when converting.')),'Save '+kind.toLowerCase(),true)
+ form('order','New '+kind.toLowerCase(),hidden('kind',kind)+select('contact',sale?'Customer':'Supplier',list)+input('ref',kind+' reference')+when()+input('expires',kind==='Quote'?'Valid until':'Expected delivery',dateIn(30),'date')+input('memo','Description')+select('currency','Currency',S.session.currencies,S.data.book.currency)+full(field('tag','Project / department'))+full(controls(sale))+full(note('Convert the whole order once. For split deliveries, enter separate orders. Confirm tax and rates at conversion. No journal is posted yet.')),'Save '+kind.toLowerCase(),true)
  updateTotal()
 }
 function orderView(id){
@@ -59,7 +59,7 @@ function orderView(id){
  <footer>${btn('print','Print / PDF','Printer','outline')}${st.document?docLink(eventBy(st.document)):can()&&st.status!=='Cancelled'?btn('cancelOrder','Cancel order','','outline',id):''}${can()&&st.status==='Open'?btn('convert','Convert to '+(bill?'bill':'invoice'),'ArrowRight','primary',id):''}</footer>`,true)
 }
 export function itemSection(sale,source){
- if(source)return hidden('order',source.id)+full(note('Converting '+source.ref+' · Keep the agreed contact, currency and items. Review the tax treatment and dates.'))+full(controls(sale,source.data.items))
+ if(source)return hidden('order',source.id)+full(note('Converting '+source.ref+' · Whole order only. Keep the agreed contact, currency and all quantities. Review the tax treatment and dates.'))+full(controls(sale,source.data.items))
  return full(`<div class="spread"><span class="caption">One total or an itemized document</span>${btn('itemize','Use line items','Plus','outline small',sale?'sale':'purchase')}</div>`)+
  `<div id="simple" class="fields full">${select('code',sale?'Revenue account':'Expense account',itemAccount(sale),sale?'4100':'5100')+amt('Amount before tax')}</div>`
 }

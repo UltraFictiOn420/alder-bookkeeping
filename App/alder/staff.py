@@ -429,14 +429,18 @@ def expose(c,events,people,report,start,end):
             rec=ytd.setdefault(d["code"],[d["code"],d["name"],0,0,0,0])
             for i,value in enumerate(amounts):
                 rec[i+2]+=value
+    void_at_cutoff={e["data"]["detail"] for e in events if e["kind"]=="Pay cancellation" and e["day"]<=end}
+    paid_at_cutoff={i for e in events if e["kind"]=="Pay detail" and e["day"]<=end and e["id"] not in void_at_cutoff for i in e["data"]["times"]}
+    decisions_at_cutoff={e["parent"]:e["data"]["decision"] for e in events if e["day"]<=end and e["kind"] in ("Time decision","Time withdrawal")}
     for t in hours.values():
         if start<=t["day"]<=end:
             person=directory_now[t["staff"]]
-            time.append([t["day"],person["code"],person["first"]+" "+person["last"],t["tag"],*[decimal_text(t[k]) for k in WORK],t["status"]])
+            time.append([t["day"],person["code"],person["first"]+" "+person["last"],t["tag"],*[decimal_text(t[k]) for k in WORK],
+                "Paid" if t["id"] in paid_at_cutoff else decisions_at_cutoff.get(t["id"],"Pending"),t["status"]])
     report["reports"].update({
       "Employee earnings":dict(columns="Date|Employee|Name|From|Through|Region|Gross|Deductions|Employer|Net|Journal".split("|"),rows=pay,note="Employee runs and dated corrections. Group-only journals are separate."),
       "Employee year to date":dict(columns="Employee|Name|Gross|Deductions|Employer|Net".split("|"),rows=list(ytd.values()),note="Posted pay dates from 1 January through the report cutoff. Excludes unallocated payroll journals."),
-      "Timesheets":dict(columns="Date|Employee|Name|Project|Regular|OT|Vacation|Sick|Status".split("|"),rows=time,note="Decimal hours in the selected dates, with current approval and payment status."),
+      "Timesheets":dict(columns="Date|Employee|Name|Project|Regular|OT|Vacation|Sick|At cutoff|Current status".split("|"),rows=time,note="Hours reflect current corrections for the work dates shown. At cutoff uses dated decisions, payments and reversals through the selected end date."),
       "Leave balances":dict(columns="Employee|Name|Vacation hours|Sick hours".split("|"),rows=[[p["code"],p["first"]+" "+p["last"]+(" (former)" if p["end"] and p["end"]<end else ""),decimal_text(p["vacationBalance"]),decimal_text(p["sickBalance"])] for p in directory_now.values() if p["hire"]<=end],note="Hours at the report cutoff. Future adjustments and later pay do not count.")
     })
     from .detail import staff_schedules

@@ -33,7 +33,7 @@ def api(db,p,token,cookies,port):
         new_token=login(db,p,action=="setup")
         cookies.append(("Set-Cookie",f"alder{port}={new_token}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=28800"))
         return {"ok":True}
-    read=action in rates.READ or action in ("session","state","identityRecord","closeReview","purchaseReview","preview","download","combine","workbook")
+    read=action in rates.READ or action in ("session","state","ledgerWindow","identityRecord","closeReview","purchaseReview","preview","download","combine","workbook")
     with transaction(db,not read):
         user=current(db,token)
         if action=="session":
@@ -73,6 +73,9 @@ def api(db,p,token,cookies,port):
             if action=="identityRecord":
                 from .copies import record
                 return record(c)
+            if action=="ledgerWindow":
+                from .windows import window
+                return window(c,p)
             if action=="state":
                 return snapshot(c,p)
             if action=="download":
