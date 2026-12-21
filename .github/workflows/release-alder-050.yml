@@ -1,0 +1,54 @@
+name: Check Alder 0.5.0 before publication
+on:
+  push:
+    branches: ['release/0.5.0']
+    paths: ['.github/workflows/release-alder-050.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository_id == '1504828718' && github.event.repository.private == true && github.ref == 'refs/heads/release/0.5.0'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: List existing releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$env:GITHUB_REPOSITORY/releases" --paginate --jq '.[] | ["Release",.tag_name,.id,.draft,.prerelease,.immutable,.published_at,(.assets|length)] | @tsv'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh api "repos/$env:GITHUB_REPOSITORY/tags" --paginate --jq '.[] | ["Tag",.name,.commit.sha] | @tsv'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host "Finished inventory"
+      - uses: actions/checkout@v6
+        with:
+          ref: 825cfa53a88f8ad6c8a9b4f5120d515266837fd3
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Retrieve tested Windows package
+        uses: actions/download-artifact@v8
+        with:
+          name: Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip
+          github-token: ${{ github.token }}
+          run-id: '50714959851'
+          path: download
+          skip-decompress: true
+      - name: Verify exact ZIP and all packaged sources
+        run: |
+          $file = Get-Item -LiteralPath 'download/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip'
+          if ($file.Length -ne 8680984 -or (Get-FileHash -LiteralPath $file.FullName).Hash -ne '0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545') { throw 'Unexpected ZIP' }
+          python -B tools/manual.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tools/portable.py --verify $file.FullName
+      - name: Re-test an isolated copy and backup on Windows
+        run: python -B App/tests/portable_test.py "download/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip"
