@@ -1,12 +1,12 @@
-# Alder Bookkeeping 0.5.0
+# Alder Bookkeeping 0.5.0 BETA
 
-**First regular release · Windows x64 · For evaluation with fictional records**
+**First beta release · Windows x64 · For evaluation with fictional records**
 
 Alder runs offline from a writable folder on a Windows PC or USB drive. The portable ZIP includes the launcher, Python runtime and searchable handbook. No installation is required.
 
-**[Download Alder for Windows x64](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip)** · [All release files](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) · [Offline handbook](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-Guide-0.5.0.html) · [Checksums](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/SHA256SUMS.txt)
+**[Download Alder 0.5.0 BETA for Windows x64](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip)** · [All release files](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) · [Offline handbook](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-Guide-0.5.0.html) · [Checksums](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/SHA256SUMS.txt)
 
-Sign in with a GitHub account that has access to this private repository. Choose **Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip** under **Assets**. GitHub’s source archives omit the launcher and runtime.
+Under **Assets**, choose **Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip**. GitHub’s source archives omit the launcher and runtime.
 
 > [!IMPORTANT]
 > Use fictional records only. The Windows launcher is unsigned. Books, documents, backups and exports are unencrypted. One backup contains all the companies in that database. Payroll, cheque printing and the experimental Sage reader still require independent validation. [Scope and limits](SECURITY.md)

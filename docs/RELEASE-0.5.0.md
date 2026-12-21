@@ -1,9 +1,9 @@
-**Alder’s first regular GitHub release** brings together 15 stocked practice companies, payroll exercises, accounting corrections and a guided transfer from Sage 50 Canada (Simply Accounting).
+**Alder Bookkeeping 0.5.0 BETA** is our first beta release. It brings together 15 stocked practice companies, payroll exercises, accounting corrections and a guided transfer from Sage 50 Canada (Simply Accounting).
 
 **[Download the portable Windows x64 ZIP](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip)** · [Offline handbook](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-Guide-0.5.0.html) · [SHA-256 checksums](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/SHA256SUMS.txt)
 
 > [!IMPORTANT]
-> This is an evaluation release for fictional data only. The Windows launcher is unsigned. Books, attachments, exports and backups are unencrypted. Payroll and tax calculations still need independent validation before live use.
+> Use fictional records only while we test this beta. The Windows launcher is unsigned. Books, attachments, exports and backups are unencrypted. Payroll and tax calculations still need independent validation before live use.
 
 ## Get started
 
@@ -30,4 +30,4 @@ Choose **Save copy** and **Back up & exit** in the old launcher. Keep that folde
 
 The portable ZIP is 8,680,984 bytes. Its SHA-256 is `0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545`.
 
-[Practice guide](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/v0.5.0/docs/PRACTICE.md) · [Sage 50 Canada guide](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/v0.5.0/docs/TRANSFER.md) · [Test results and limits](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/v0.5.0/docs/TESTING.md) · [Windows build](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851)
+[Practice guide](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/v0.5.0/docs/PRACTICE.md) · [Sage 50 Canada guide](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/v0.5.0/docs/TRANSFER.md) · [Test results and limits](https://github.com/UltraFictiOn420/alder-bookkeeping/blob/main/docs/TESTING.md) · [Windows build](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714959851)

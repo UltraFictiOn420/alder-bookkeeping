@@ -1,6 +1,6 @@
 # Version history
 
-[0.5.0](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) is the first regular GitHub release. [0.3.3](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.3.3) remains available as a prerelease. Other earlier versions are preserved as source snapshots.
+[0.5.0 BETA](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) is Alder’s first beta release. [0.3.3](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.3.3) remains available as a prerelease. Other earlier versions are preserved as source snapshots.
 
 The first six snapshots were imported from the named Windows x64 portable package. These commits record the imports. They do not reconstruct the original day-to-day development history. The hashes refer to the preserved portable ZIP files. Runtime binaries stay out of the Git tree.
 
@@ -16,4 +16,4 @@ The first six snapshots were imported from the named Windows x64 portable packag
 | [0.3.3 prerelease](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/v0.3.3) | Alder-Bookkeeping-0.3.3-Portable-Windows-x64.zip | 8,813,340 | `2ef0aa063932944568c5ae4e677d43a1d62c3923173c97a746f1881cc8d4bf07` |
 | [0.4.0 evaluation](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/63bad5629d803ed0407a939ddd26c6aa7c9a7c1a) | Alder-Bookkeeping-0.4.0-Portable-Windows-x64.zip | 8,831,514 | `c060b16f35267041cc21802479ec0f7827df8e2994608441d49610b35f8e2226` |
 | [0.4.1 evaluation](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/225e562b594a01eaad27dbebcadd798a61964a7d) | Alder-Bookkeeping-0.4.1-Portable-Windows-x64.zip | 8,864,993 | `bfcc8efeedcbcd536e41e842f0f1ce27d99211283332c12f3caefb6107a9fdd6` |
-| [0.5.0](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/v0.5.0) | Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip | 8,680,984 | `0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545` |
+| [0.5.0 BETA](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/v0.5.0) | Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip | 8,680,984 | `0a7fb860291e72a5fbff6762240ddfd25735dce314430ddae9849e2db8dbd545` |

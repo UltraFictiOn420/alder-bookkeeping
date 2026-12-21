@@ -1,8 +1,8 @@
-# Alder 0.5.0 Windows evaluation
+# Alder Bookkeeping 0.5.0 BETA on Windows
 
 [Portable ZIP](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/download/v0.5.0/Alder-Bookkeeping-0.5.0-Portable-Windows-x64.zip) · [Digest](0.5.0.sha256) · [Selected test log](verification-0.5.0.txt) · [Release checks](RELEASE-CHECKLIST.md)
 
-The Windows build ran from [this source revision](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb). The [GitHub release](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) carries the original tested ZIP, handbook and checksums. Sign in with an account that has access to this private repository.
+The Windows build ran from [this source revision](https://github.com/UltraFictiOn420/alder-bookkeeping/tree/b2854d4c3b1e0ca98b91805a2b0d2ef628f67ddb). The [GitHub release](https://github.com/UltraFictiOn420/alder-bookkeeping/releases/tag/v0.5.0) carries the original tested ZIP, handbook and checksums. The BETA designation applies to this same tested archive.
 
 | Check | Observed result |
 |---|---|
@@ -20,7 +20,7 @@ The Windows build ran from [this source revision](https://github.com/UltraFictiO
 | [Format upgrades and desktop](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50714966990) | 0.3.3, 0.4.0 and 0.4.1 source fixtures with a common isolated runtime. Earlier readers refused converted disposable copies. The Windows controller, Chrome and Back up & exit passed. |
 | [Fresh download](https://github.com/UltraFictiOn420/alder-bookkeeping/actions/runs/50716006065) | Retrieved the exact artifact on a new Windows worker. Digest, source files, launcher, backups, old reader tests and controlled exit passed. |
 
-The [30 earlier workflow checks](earlier-workflows-0.5.0.txt) ran on a pre-package development copy. They are separate from this ZIP. Cases from the 0.4.1 PDF were recreated in App/tests/test_review_041.py. The review companion ZIP did not run here. The older readers are rebuilt from pinned private source commits. These are not the original released ZIP files.
+The [30 earlier workflow checks](earlier-workflows-0.5.0.txt) ran on a pre-package development copy. They are separate from this ZIP. Cases from the 0.4.1 PDF were recreated in App/tests/test_review_041.py. The review companion ZIP did not run here. The older readers are rebuilt from pinned source commits. These are not the original released ZIP files.
 
 The direct reader has only synthetic checks. A live Sage system, real payroll validation, bank stock, physical printers, device-level security and cross-device recovery remain outside the verified scope. Use fictional records.
 
