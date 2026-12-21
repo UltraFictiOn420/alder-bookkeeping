@@ -25,7 +25,6 @@ LAYOUT = {
     "Backups/Recovery.txt": "packaging/Recovery.txt",
     "Start Here.txt": "packaging/Start-Here.txt",
     "Alder-Bookkeeping-Guide-0.5.0.html": "docs/Alder-Bookkeeping-Guide-0.5.0.html",
-    "App/Runtime/LICENSE.txt": "packaging/notices/LICENSE.txt",
     "App/Runtime/OpenSSL-Apache-2.0.txt": "packaging/notices/OpenSSL-Apache-2.0.txt",
     "App/Runtime/zlib.txt": "packaging/notices/zlib.txt",
 }
@@ -60,12 +59,21 @@ def check_sources():
     print(f"Verified {count} source files, templates, guide and notices.")
 
 
+def runtime_names(names):
+    preferred = 'App/Runtime/libcrypto-3-x64.dll'
+    alternate = 'App/Runtime/libcrypto-3.dll'
+    if preferred in FILES and preferred not in names and alternate in names and not FILES[preferred]:
+        FILES[alternate] = FILES.pop(preferred)
+
+
 def inspect_zip(path, original):
     if original and not original_digest():
         raise ValueError("No frozen release hash. Use --check-build for local candidates.")
     if original and digest(path.read_bytes()) != original_digest():
         raise ValueError("Archive SHA-256 differs from the original release.")
     with zipfile.ZipFile(path) as z:
+        if not original:
+            runtime_names({name.removeprefix(PREFIX) for name in z.namelist()})
         if sorted(z.namelist()) != sorted(PREFIX + name for name in FILES):
             raise ValueError("Unexpected, duplicate or missing files.")
         for name, expected in FILES.items():
@@ -103,6 +111,7 @@ def build():
                         str(ROOT / "packaging/notices")], cwd=launcher, check=True)
         subprocess.run([os.environ["COMSPEC"], "/d", "/c", "Rebuild.cmd"], cwd=launcher, check=True)
         current = {f.relative_to(bundle).as_posix() for f in bundle.rglob("*") if f.is_file()}
+        runtime_names(current)
         if current != set(FILES):
             raise ValueError(f"Review the file list before packaging: {sorted(current ^ set(FILES))}")
         subprocess.run([str(launcher / "SageReader.exe"), "--self-test"], cwd=launcher, check=True)

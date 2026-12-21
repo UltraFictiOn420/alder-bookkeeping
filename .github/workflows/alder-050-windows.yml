@@ -20,14 +20,14 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           architecture: x64
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Install test-only dependencies
@@ -39,7 +39,9 @@ jobs:
         working-directory: App
         run: python -B -m unittest -v tests.test_review_041 tests.test_transfer
       - name: Compile launchers, run suite and exercise isolated portable runtime
-        run: python -B tools/portable.py --build
+        run: |
+          Get-ChildItem -Path "$env:pythonLocation\DLLs\*crypto*" -Name
+          python -B -u tools/portable.py --build
       - name: Check offline handbook
         run: node tools/manual-test.cjs
       - name: Rehearse transfers and check every printed page

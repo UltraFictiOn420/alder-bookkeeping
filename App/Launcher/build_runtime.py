@@ -11,7 +11,10 @@ notices=Path(sys.argv[2]).absolute()
 base=Path(sys.base_prefix)
 for name in ('python.exe','python312.dll','python3.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
     shutil.copyfile(base/name,out/name)
-for name in ('_hashlib.pyd','libcrypto-3-x64.dll','_sqlite3.pyd','sqlite3.dll','_socket.pyd','_decimal.pyd',
+libraries=[name for name in ('libcrypto-3-x64.dll','libcrypto-3.dll') if (base/'DLLs'/name).is_file()]
+if len(libraries)!=1:
+    raise RuntimeError("Use a clean x64 CPython 3.12 distribution with the matching runtime library.")
+for name in ('_hashlib.pyd',libraries[0],'_sqlite3.pyd','sqlite3.dll','_socket.pyd','_decimal.pyd',
              'unicodedata.pyd','select.pyd','_queue.pyd','_bz2.pyd','_lzma.pyd'):
     shutil.copyfile(base/'DLLs'/name,out/name)
 for name in ('OpenSSL-Apache-2.0.txt','zlib.txt'):
